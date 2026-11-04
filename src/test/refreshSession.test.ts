@@ -4,8 +4,8 @@ import { setRefreshToken, clearAuthStorage } from "@/utils/authStorage";
 
 vi.mock("axios", () => ({
   default: {
-    post: vi.fn()
-  }
+    post: vi.fn(),
+  },
 }));
 
 describe("refreshSession", () => {
@@ -24,9 +24,9 @@ describe("refreshSession", () => {
         success: true,
         data: {
           accessToken: "new-access",
-          refreshToken: "new-refresh"
-        }
-      }
+          refreshToken: "new-refresh",
+        },
+      },
     });
 
     const { refreshSession } = await import("@/lib/refreshSession");
@@ -34,23 +34,54 @@ describe("refreshSession", () => {
 
     expect(accessToken).toBe("new-access");
     expect(postMock).toHaveBeenCalledOnce();
-    const { getAuthToken, getRefreshToken } = await import("@/utils/authStorage");
+    const { getAuthToken, getRefreshToken } =
+      await import("@/utils/authStorage");
     expect(getAuthToken()).toBe("new-access");
     expect(getRefreshToken()).toBe("new-refresh");
   });
 
   it("throws when no refresh token is available", async () => {
     const { refreshSession } = await import("@/lib/refreshSession");
-    await expect(refreshSession()).rejects.toThrow("No refresh token available");
+    await expect(refreshSession()).rejects.toThrow(
+      "No refresh token available",
+    );
   });
 
   it("throws when the API returns an invalid payload", async () => {
     setRefreshToken("old-refresh");
     vi.mocked(axios.post).mockResolvedValue({
-      data: { success: false, message: "Refresh token expired" }
+      data: { success: false, message: "Refresh token expired" },
     });
 
     const { refreshSession } = await import("@/lib/refreshSession");
     await expect(refreshSession()).rejects.toThrow("Refresh token expired");
   });
+});
+
+it("does not install refreshed credentials after the user changes session", async () => {
+  const { resetSessionStores } = await import("@/lib/sessionStores");
+  clearAuthStorage();
+  setRefreshToken("previous-user-refresh");
+  let complete: (value: unknown) => void;
+  vi.mocked(axios.post).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        complete = resolve;
+      }),
+  );
+  const { refreshSession } = await import("@/lib/refreshSession");
+  const pending = refreshSession();
+  resetSessionStores();
+  complete!({
+    data: {
+      success: true,
+      data: {
+        accessToken: "previous-user-access",
+        refreshToken: "previous-user-rotated",
+      },
+    },
+  });
+  await expect(pending).rejects.toThrow("Session changed");
+  const { getAuthToken } = await import("@/utils/authStorage");
+  expect(getAuthToken()).toBeNull();
 });

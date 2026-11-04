@@ -2,7 +2,7 @@ import type { NavigateFunction } from "react-router-dom";
 import {
   exchangeGoogleIdToken,
   getGoogleOAuthStartUrl,
-  googleOAuthCallback
+  googleOAuthCallback,
 } from "@/services/auth/authServices";
 import type { AuthUser } from "@/core/types/user.types";
 import type { GoogleApiResponse, GoogleAuthTokenData } from "@/types";
@@ -10,16 +10,22 @@ import { showApiErrorToast } from "@/lib/apiToast";
 import { getAuthToken } from "@/utils/authStorage";
 import {
   clearPendingGoogleLinkReturn,
-  getPendingGoogleLinkReturn
+  getPendingGoogleLinkReturn,
 } from "@/utils/googleLinkReturn";
 
-type SetCredentials = (payload: { user: AuthUser; token: string; refreshToken?: string }) => void;
+type SetCredentials = (payload: {
+  user: AuthUser;
+  token: string;
+  refreshToken?: string;
+}) => void;
 
 function looksLikeJwt(value: string): boolean {
   return value.split(".").length === 3;
 }
 
-function parseTokenData(data: unknown): { accessToken: string; refreshToken: string; user?: AuthUser } | null {
+function parseTokenData(
+  data: unknown,
+): { accessToken: string; refreshToken: string; user?: AuthUser } | null {
   if (data == null) return null;
 
   if (typeof data === "string") {
@@ -54,7 +60,7 @@ function authUserFromApiUser(apiUser: AuthUser): AuthUser {
     firstName: apiUser.firstName ?? nameParts[0],
     lastName: apiUser.lastName ?? (nameParts.slice(1).join(" ") || undefined),
     avatarUrl: apiUser.avatarUrl,
-    authProvider: apiUser.authProvider ?? "google"
+    authProvider: apiUser.authProvider ?? "google",
   };
 }
 
@@ -63,7 +69,7 @@ function fallbackGoogleUser(accessToken: string): AuthUser {
     id: "google-user",
     email: "",
     isVerified: true,
-    authProvider: "google"
+    authProvider: "google",
   };
 }
 
@@ -95,7 +101,7 @@ export async function applyGoogleAuthResponse(
     setCredentials: SetCredentials;
     navigate: NavigateFunction;
     onSuccessToast: (message: string) => void;
-  }
+  },
 ): Promise<boolean> {
   const tokens = await resolveGoogleTokens(response);
   if (!tokens) {
@@ -107,15 +113,19 @@ export async function applyGoogleAuthResponse(
     return false;
   }
 
-  const user = tokens.user ? authUserFromApiUser(tokens.user) : fallbackGoogleUser(tokens.accessToken);
+  const user = tokens.user
+    ? authUserFromApiUser(tokens.user)
+    : fallbackGoogleUser(tokens.accessToken);
 
   params.setCredentials({
     user,
     token: tokens.accessToken,
-    refreshToken: tokens.refreshToken
+    refreshToken: tokens.refreshToken,
   });
 
-  params.onSuccessToast(response.message || "Google authentication successful.");
+  params.onSuccessToast(
+    response.message || "Google authentication successful.",
+  );
 
   const pendingReturn = getPendingGoogleLinkReturn();
   if (pendingReturn) {
@@ -146,10 +156,11 @@ export async function completeGoogleOAuthFromCallback(
     setCredentials: SetCredentials;
     navigate: NavigateFunction;
     onSuccessToast: (message: string) => void;
-  }
+  },
 ): Promise<void> {
   const oauthError = searchParams.get("error");
   const code = searchParams.get("code");
+  const state = searchParams.get("state");
 
   if (oauthError) {
     const message =
@@ -167,8 +178,10 @@ export async function completeGoogleOAuthFromCallback(
     return;
   }
 
-  if (!code) {
-    showApiErrorToast("Authorization code missing from Google callback.");
+  if (!code || !state) {
+    showApiErrorToast(
+      "Authorization code or state missing from Google callback. Start sign-in again.",
+    );
     params.navigate("/login", { replace: true });
     return;
   }
@@ -176,7 +189,7 @@ export async function completeGoogleOAuthFromCallback(
   const pendingReturn = getPendingGoogleLinkReturn();
 
   try {
-    const response = await googleOAuthCallback({ code });
+    const response = await googleOAuthCallback({ code, state });
 
     if (pendingReturn && getAuthToken()) {
       clearPendingGoogleLinkReturn();
@@ -189,11 +202,12 @@ export async function completeGoogleOAuthFromCallback(
           params.setCredentials({
             user,
             token: tokens.accessToken,
-            refreshToken: tokens.refreshToken
+            refreshToken: tokens.refreshToken,
           });
         }
         params.onSuccessToast(
-          response.message || "Google account connected. Set status to Active and save your changes."
+          response.message ||
+            "Google account connected. Set status to Active and save your changes.",
         );
         params.navigate(pendingReturn.returnTo, { replace: true });
         return;
@@ -225,7 +239,7 @@ export async function signInWithGoogleIdToken(
     setCredentials: SetCredentials;
     navigate: NavigateFunction;
     onSuccessToast: (message: string) => void;
-  }
+  },
 ): Promise<boolean> {
   try {
     const response = await exchangeGoogleIdToken({ id_token: idToken });

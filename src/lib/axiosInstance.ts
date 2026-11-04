@@ -1,5 +1,15 @@
-import axios, { type AxiosInstance, type AxiosError } from "axios";
-import { clearAuthStorage, getAuthToken, getRefreshToken, setPendingAuthError } from "@/utils/authStorage";
+import { getSessionGeneration, onSessionReset } from "@/lib/sessionStores";
+import axios, {
+  CanceledError,
+  type AxiosInstance,
+  type AxiosError,
+} from "axios";
+import {
+  clearAuthStorage,
+  getAuthToken,
+  getRefreshToken,
+  setPendingAuthError,
+} from "@/utils/authStorage";
 import { refreshSession } from "@/lib/refreshSession";
 import { getApiErrorMessage, setSuppressApiErrorToasts } from "@/lib/apiToast";
 import {
@@ -7,12 +17,14 @@ import {
   isTokenExpiredPayload,
   shouldRefreshAccessToken,
   tokenExpiredResponseToAxiosError,
-  type AuthAwareAxiosRequestConfig
+  type AuthAwareAxiosRequestConfig,
 } from "@/lib/authTokenErrors";
 
 const LOGIN_PATH = "/login";
 
-type RetryableAxiosRequestConfig = AuthAwareAxiosRequestConfig & { _retry?: boolean };
+type RetryableAxiosRequestConfig = AuthAwareAxiosRequestConfig & {
+  _retry?: boolean;
+};
 
 type QueueItem = {
   resolve: (value?: unknown) => void;
@@ -34,7 +46,16 @@ const processQueue = (error: unknown = null, token: string | null = null) => {
   failedQueue = [];
 };
 
-const setAuthorizationHeader = (request: AuthAwareAxiosRequestConfig, token: string) => {
+onSessionReset(() => {
+  processQueue(new CanceledError("Session changed"));
+  isRefreshing = false;
+});
+
+const setAuthorizationHeader = (
+  request: AuthAwareAxiosRequestConfig,
+  token: string,
+) => {
+  request.headers ??= {};
   request.headers.Authorization = `Bearer ${token}`;
 };
 
@@ -47,7 +68,9 @@ const handleRefreshFailure = async (refreshError: unknown) => {
 
   try {
     const { unregisterFcmPushToken } = await import("@/services/fcm/fcmPush");
-    await unregisterFcmPushToken({ skipAuthRefresh: true });
+    await unregisterFcmPushToken({ skipAuthRefresh: true }).catch(
+      () => undefined,
+    );
     clearAuthStorage();
     setPendingAuthError(getApiErrorMessage(refreshError));
     window.location.href = LOGIN_PATH;
@@ -59,29 +82,50 @@ const handleRefreshFailure = async (refreshError: unknown) => {
 const axiosInstance: AxiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 30000,
-  withCredentials: true
+  withCredentials: true,
 });
 
 axiosInstance.interceptors.request.use(
   (config) => {
+    const aware = config as AuthAwareAxiosRequestConfig;
+    aware._sessionGeneration ??= getSessionGeneration();
+    if (aware._sessionGeneration !== getSessionGeneration())
+      throw new CanceledError("Session changed");
     const token = getAuthToken();
     if (token) {
       setAuthorizationHeader(config, token);
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
+axiosInstance.interceptors.response.use((response) => {
+  const generation = (response.config as AuthAwareAxiosRequestConfig)
+    ?._sessionGeneration;
+  if (generation !== undefined && generation !== getSessionGeneration())
+    throw new CanceledError("Session changed");
+  if (
+    isTokenExpiredPayload(response.data) &&
+    !isAuthEndpoint(response.config?.url)
+  ) {
+    return Promise.reject(tokenExpiredResponseToAxiosError(response));
+  }
+  return response;
+});
+
 axiosInstance.interceptors.response.use(
-  (response) => {
-    if (isTokenExpiredPayload(response.data) && !isAuthEndpoint(response.config?.url)) {
-      return Promise.reject(tokenExpiredResponseToAxiosError(response));
-    }
-    return response;
-  },
+  (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as RetryableAxiosRequestConfig | undefined;
+    const originalRequest = error.config as
+      | RetryableAxiosRequestConfig
+      | undefined;
+
+    if (
+      originalRequest?._sessionGeneration !== undefined &&
+      originalRequest._sessionGeneration !== getSessionGeneration()
+    )
+      return Promise.reject(new CanceledError("Session changed"));
 
     if (originalRequest && shouldRefreshAccessToken(error, originalRequest)) {
       if (originalRequest._retry) {
@@ -100,6 +144,7 @@ axiosInstance.interceptors.response.use(
           failedQueue.push({ resolve, reject });
         })
           .then((token) => {
+            originalRequest._retry = true;
             setAuthorizationHeader(originalRequest, token as string);
             return axiosInstance(originalRequest);
           })
@@ -116,7 +161,12 @@ axiosInstance.interceptors.response.use(
         return axiosInstance(originalRequest);
       } catch (refreshError) {
         isRefreshing = false;
-        await handleRefreshFailure(refreshError);
+        if (
+          originalRequest._sessionGeneration === undefined ||
+          originalRequest._sessionGeneration === getSessionGeneration()
+        )
+          await handleRefreshFailure(refreshError);
+        else processQueue(new CanceledError("Session changed"));
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
@@ -124,7 +174,7 @@ axiosInstance.interceptors.response.use(
     }
 
     return Promise.reject(error);
-  }
+  },
 );
 
 export default axiosInstance;

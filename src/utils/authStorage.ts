@@ -1,3 +1,4 @@
+import { resetSessionStores } from "@/lib/sessionStores";
 import type { AuthUser } from "@/core/types/user.types";
 
 const AUTH_TOKEN_KEY = "auth_token";
@@ -58,6 +59,7 @@ export function setRefreshToken(token: string): void {
 
 export function setStoredUser(user: AuthUser): void {
   if (!isBrowser()) return;
+  if (getStoredUser()?.id !== user.id) resetSessionStores();
   localStorage.setItem(USER_KEY, JSON.stringify(user));
 }
 
@@ -84,12 +86,18 @@ export function clearPendingVerification(): void {
   sessionStorage.removeItem(PENDING_VERIFY_KEY);
 }
 
-export function setPendingPasswordReset(data: { email: string; otp?: string }): void {
+export function setPendingPasswordReset(data: {
+  email: string;
+  otp?: string;
+}): void {
   if (!isBrowser()) return;
   sessionStorage.setItem(PENDING_PASSWORD_RESET_KEY, JSON.stringify(data));
 }
 
-export function getPendingPasswordReset(): { email: string; otp?: string } | null {
+export function getPendingPasswordReset(): {
+  email: string;
+  otp?: string;
+} | null {
   if (!isBrowser()) return null;
   const raw = sessionStorage.getItem(PENDING_PASSWORD_RESET_KEY);
   if (!raw) return null;
@@ -125,6 +133,7 @@ export function consumePendingAuthError(): string | null {
 
 export function clearAuthStorage(): void {
   if (!isBrowser()) return;
+  resetSessionStores();
   localStorage.removeItem(AUTH_TOKEN_KEY);
   sessionStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_KEY);

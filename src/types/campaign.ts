@@ -2,7 +2,12 @@ export type CampaignRunMode = "auto" | "manual";
 
 export const CAMPAIGN_LEAD_SOURCE_VALUES = ["new", "old", "both"] as const;
 export type CampaignLeadSource = (typeof CAMPAIGN_LEAD_SOURCE_VALUES)[number];
-export type CampaignStatus = "draft" | "running" | "active" | "paused" | "completed";
+export type CampaignStatus =
+  | "draft"
+  | "running"
+  | "active"
+  | "paused"
+  | "completed";
 
 /** Pagination returned with list endpoints (e.g. GET `/campaigns`). */
 export interface ApiPagination {
@@ -134,12 +139,14 @@ export interface GetCampaignLeadsResponse {
   message?: string;
   code?: string;
   /** Success: either a flat list or legacy `{ leads, page, limit, total }`. */
-  data?: CampaignLeadApiModel[] | {
-    leads: CampaignLeadApiModel[];
-    page?: number;
-    limit?: number;
-    total?: number;
-  };
+  data?:
+    | CampaignLeadApiModel[]
+    | {
+        leads: CampaignLeadApiModel[];
+        page?: number;
+        limit?: number;
+        total?: number;
+      };
   pagination?: ApiPagination;
 }
 
@@ -169,7 +176,13 @@ export interface BulkAddCampaignLeadsResponse {
   success: boolean;
   message?: string;
   code?: string;
-  data?: unknown;
+  data?: {
+    campaignId: string;
+    status: "processing";
+    jobId: string;
+    alreadyQueued: boolean;
+    userMessage?: string;
+  };
 }
 
 /** Allowed campaign-assignment lead statuses (API + edit dialog). */
@@ -178,6 +191,7 @@ export const CAMPAIGN_LEAD_STATUSES = [
   "template_generated",
   "sent",
   "failed",
+  "skipped",
 ] as const;
 export type CampaignLeadStatus = (typeof CAMPAIGN_LEAD_STATUSES)[number];
 
@@ -187,15 +201,20 @@ export const CAMPAIGN_LEAD_STATUS_LABELS: Record<CampaignLeadStatus, string> = {
   template_generated: "Email drafted",
   sent: "Sent",
   failed: "Failed",
+  skipped: "Skipped",
 };
 
-export const CAMPAIGN_LEAD_STATUS_OPTIONS: { value: CampaignLeadStatus; label: string }[] =
-  CAMPAIGN_LEAD_STATUSES.map((value) => ({
-    value,
-    label: CAMPAIGN_LEAD_STATUS_LABELS[value],
-  }));
+export const CAMPAIGN_LEAD_STATUS_OPTIONS: {
+  value: CampaignLeadStatus;
+  label: string;
+}[] = CAMPAIGN_LEAD_STATUSES.map((value) => ({
+  value,
+  label: CAMPAIGN_LEAD_STATUS_LABELS[value],
+}));
 
-export function getCampaignLeadStatusLabel(status: CampaignLeadStatus | string): string {
+export function getCampaignLeadStatusLabel(
+  status: CampaignLeadStatus | string,
+): string {
   if ((CAMPAIGN_LEAD_STATUSES as readonly string[]).includes(status)) {
     return CAMPAIGN_LEAD_STATUS_LABELS[status as CampaignLeadStatus];
   }
@@ -285,7 +304,13 @@ export interface RunCampaignLeadsResponse {
   success: boolean;
   message?: string;
   code?: string;
-  data?: unknown;
+  data?: {
+    campaignId: string;
+    status: "processing";
+    jobId: string;
+    alreadyQueued: boolean;
+    userMessage?: string;
+  };
 }
 
 export interface SendCampaignLeadEmailsRequest {
@@ -295,8 +320,11 @@ export interface SendCampaignLeadEmailsRequest {
 export interface SendCampaignLeadEmailResult {
   campaignLeadId: string;
   status: string;
-  to: string;
-  subject: string;
+  to?: string;
+  subject?: string;
+  reason?: string;
+  error?: string;
+  fatalCode?: string;
   messageId?: string;
 }
 
@@ -320,4 +348,3 @@ export interface SendCampaignLeadEmailsResponse {
   code?: string;
   data?: SendCampaignLeadEmailsData;
 }
-

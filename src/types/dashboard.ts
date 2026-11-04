@@ -1,3 +1,5 @@
+import type { DashboardPeriodQuery as DashboardPeriod } from "@/lib/periodQuery";
+
 export interface DashboardSummaryData {
   total_campaigns: number;
   total_emails_sent: number;
@@ -14,7 +16,7 @@ export interface GetDashboardSummaryResponse {
 
 export {
   DASHBOARD_PERIOD_QUERY_VALUES as DASHBOARD_PERIOD_VALUES,
-  type DashboardPeriodQuery as DashboardPeriod
+  type DashboardPeriodQuery as DashboardPeriod,
 } from "@/lib/periodQuery";
 
 export interface DashboardPerformanceSeriesPoint {

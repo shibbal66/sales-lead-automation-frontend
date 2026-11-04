@@ -1,9 +1,9 @@
-import { create } from "zustand";
+import { createSessionStore as create } from "@/lib/sessionStores";
 import {
   getBillingPlanAction,
   sortBillingPlans,
   sortPaymentMethods,
-  subscriptionAfterCancel
+  subscriptionAfterCancel,
 } from "@/lib/billing";
 import { showApiErrorToast, showApiSuccessToast } from "@/lib/apiToast";
 import {
@@ -18,13 +18,26 @@ import {
   postBillingPortal,
   postBillingReactivate,
   postBillingSetDefaultPaymentMethod,
-  postBillingUpgrade
+  postBillingUpgrade,
 } from "@/services/billing/billingServices";
-import type { BillingPaymentMethod, BillingPlan, BillingQuota, BillingSubscription } from "@/types/billing";
+import type {
+  BillingPaymentMethod,
+  BillingPlan,
+  BillingQuota,
+  BillingSubscription,
+} from "@/types/billing";
+
+import { onSessionReset } from "@/lib/sessionStores";
 
 let subscriptionInflight: Promise<void> | null = null;
 let billingDataInflight: Promise<void> | null = null;
 let quotaInflight: Promise<void> | null = null;
+
+onSessionReset(() => {
+  subscriptionInflight = null;
+  billingDataInflight = null;
+  quotaInflight = null;
+});
 
 interface BillingStoreState {
   subscription: BillingSubscription | null;
@@ -42,7 +55,10 @@ interface BillingStoreState {
   isOpeningPortal: boolean;
   defaultPaymentMethodId: string | null;
   deletingPaymentMethodId: string | null;
-  fetchSubscription: (options?: { force?: boolean; treatAsCancel?: boolean }) => Promise<void>;
+  fetchSubscription: (options?: {
+    force?: boolean;
+    treatAsCancel?: boolean;
+  }) => Promise<void>;
   fetchBillingData: (options?: { force?: boolean }) => Promise<void>;
   fetchBillingQuota: () => Promise<void>;
   setSubscription: (subscription: BillingSubscription | null) => void;
@@ -148,7 +164,7 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
         const [plansResponse, , paymentMethodsResponse] = await Promise.all([
           getBillingPlans(),
           get().fetchSubscription({ force: options.force }),
-          getBillingPaymentMethods()
+          getBillingPaymentMethods(),
         ]);
 
         if (plansResponse.success && plansResponse.data?.plans) {
@@ -157,8 +173,15 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
           showApiErrorToast(plansResponse);
         }
 
-        if (paymentMethodsResponse.success && paymentMethodsResponse.data?.paymentMethods) {
-          set({ paymentMethods: sortPaymentMethods(paymentMethodsResponse.data.paymentMethods) });
+        if (
+          paymentMethodsResponse.success &&
+          paymentMethodsResponse.data?.paymentMethods
+        ) {
+          set({
+            paymentMethods: sortPaymentMethods(
+              paymentMethodsResponse.data.paymentMethods,
+            ),
+          });
         } else if (!paymentMethodsResponse.success) {
           set({ paymentMethods: [] });
           showApiErrorToast(paymentMethodsResponse);
@@ -177,12 +200,17 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
   },
 
   runPlanAction: async (planId) => {
-    const { plans, subscription, actionPlanId, isCanceling, isReactivating } = get();
+    const { plans, subscription, actionPlanId, isCanceling, isReactivating } =
+      get();
     const plan = plans.find((p) => p.id === planId);
     const hasStripeSubscription = Boolean(subscription?.stripeSubscriptionId);
     const currentPlanId = subscription?.planId;
     const action = plan
-      ? getBillingPlanAction(plan, { currentPlanId, plans, hasStripeSubscription })
+      ? getBillingPlanAction(plan, {
+          currentPlanId,
+          plans,
+          hasStripeSubscription,
+        })
       : "unavailable";
 
     if (
@@ -241,7 +269,8 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
 
   cancelSubscription: async () => {
     const { subscription, isCanceling, isReactivating, actionPlanId } = get();
-    if (!subscription || isCanceling || isReactivating || actionPlanId) return false;
+    if (!subscription || isCanceling || isReactivating || actionPlanId)
+      return false;
 
     set({ isCanceling: true });
     try {
@@ -249,7 +278,9 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
       if (response.success) {
         if (response.message) showApiSuccessToast(response.message);
         if (response.data?.subscription) {
-          set({ subscription: subscriptionAfterCancel(response.data.subscription) });
+          set({
+            subscription: subscriptionAfterCancel(response.data.subscription),
+          });
         }
         await get().fetchSubscription({ force: true, treatAsCancel: true });
         return true;
@@ -266,7 +297,8 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
 
   reactivateSubscription: async () => {
     const { subscription, isCanceling, isReactivating, actionPlanId } = get();
-    if (!subscription || isCanceling || isReactivating || actionPlanId) return false;
+    if (!subscription || isCanceling || isReactivating || actionPlanId)
+      return false;
 
     set({ isReactivating: true });
     try {
@@ -298,9 +330,15 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
       const portalUrl = response.data?.url ?? response.data?.portalUrl;
       if (response.success && portalUrl) {
         if (response.message) showApiSuccessToast(response.message);
-        const portalTab = window.open(portalUrl, "_blank", "noopener,noreferrer");
+        const portalTab = window.open(
+          portalUrl,
+          "_blank",
+          "noopener,noreferrer",
+        );
         if (!portalTab) {
-          showApiErrorToast("Could not open the billing portal. Allow pop-ups for this site and try again.");
+          showApiErrorToast(
+            "Could not open the billing portal. Allow pop-ups for this site and try again.",
+          );
         }
         return;
       }
@@ -318,9 +356,12 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
 
     set({ defaultPaymentMethodId: paymentMethodId });
     try {
-      const response = await postBillingSetDefaultPaymentMethod(paymentMethodId);
+      const response =
+        await postBillingSetDefaultPaymentMethod(paymentMethodId);
       if (response.success && response.data?.paymentMethods) {
-        set({ paymentMethods: sortPaymentMethods(response.data.paymentMethods) });
+        set({
+          paymentMethods: sortPaymentMethods(response.data.paymentMethods),
+        });
         if (response.message) showApiSuccessToast(response.message);
         return;
       }
@@ -333,7 +374,8 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
   },
 
   deletePaymentMethod: async (paymentMethodId) => {
-    const { paymentMethods, defaultPaymentMethodId, deletingPaymentMethodId } = get();
+    const { paymentMethods, defaultPaymentMethodId, deletingPaymentMethodId } =
+      get();
     const method = paymentMethods.find((m) => m.id === paymentMethodId);
     if (!method || defaultPaymentMethodId || deletingPaymentMethodId) return;
 
@@ -342,11 +384,15 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
       const response = await deleteBillingPaymentMethod(paymentMethodId);
       if (response.success) {
         if (response.data?.paymentMethods) {
-          set({ paymentMethods: sortPaymentMethods(response.data.paymentMethods) });
+          set({
+            paymentMethods: sortPaymentMethods(response.data.paymentMethods),
+          });
         } else {
           const refreshed = await getBillingPaymentMethods();
           if (refreshed.success && refreshed.data?.paymentMethods) {
-            set({ paymentMethods: sortPaymentMethods(refreshed.data.paymentMethods) });
+            set({
+              paymentMethods: sortPaymentMethods(refreshed.data.paymentMethods),
+            });
           }
         }
         if (response.message) showApiSuccessToast(response.message);
@@ -358,5 +404,5 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
     } finally {
       set({ deletingPaymentMethodId: null });
     }
-  }
+  },
 }));

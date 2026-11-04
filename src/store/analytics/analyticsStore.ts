@@ -1,9 +1,9 @@
-import { create } from "zustand";
+import { createSessionStore as create } from "@/lib/sessionStores";
 import {
   DEFAULT_ANALYTICS_PERIOD,
   DEFAULT_CAMPAIGN_COMPARISON_LIMIT,
   isCustomAnalyticsRangeValid,
-  periodToSentVsRepliesWeeks
+  periodToSentVsRepliesWeeks,
 } from "@/lib/analytics";
 import { showApiErrorToast } from "@/lib/apiToast";
 import {
@@ -11,7 +11,7 @@ import {
   getAnalyticsCampaignComparison,
   getAnalyticsOverview,
   getAnalyticsReplyBreakdown,
-  getAnalyticsSentVsReplies
+  getAnalyticsSentVsReplies,
 } from "@/services/analytics/analyticsServices";
 import type {
   AnalyticsCampaignChartData,
@@ -19,7 +19,7 @@ import type {
   AnalyticsOverviewData,
   AnalyticsPeriod,
   AnalyticsReplyBreakdownData,
-  AnalyticsSentVsRepliesData
+  AnalyticsSentVsRepliesData,
 } from "@/types/analytics";
 import { createPeriodQuerySliceHandlers } from "./periodQuerySlice";
 
@@ -40,7 +40,10 @@ interface AnalyticsStoreState {
   sentVsRepliesCacheKey: string;
   isFetchingSentVsReplies: boolean;
   sentVsRepliesHydrated: boolean;
-  fetchSentVsReplies: (options?: { force?: boolean; weeks?: number }) => Promise<void>;
+  fetchSentVsReplies: (options?: {
+    force?: boolean;
+    weeks?: number;
+  }) => Promise<void>;
   invalidateSentVsReplies: () => void;
 
   replyBreakdown: AnalyticsReplyBreakdownData | null;
@@ -56,7 +59,10 @@ interface AnalyticsStoreState {
   campaignComparisonLimit: number;
   isFetchingCampaignComparison: boolean;
   campaignComparisonHydrated: boolean;
-  fetchCampaignComparison: (options?: { page?: number; force?: boolean }) => Promise<void>;
+  fetchCampaignComparison: (options?: {
+    page?: number;
+    force?: boolean;
+  }) => Promise<void>;
   invalidateCampaignComparison: () => void;
 
   campaignChart: AnalyticsCampaignChartData | null;
@@ -74,7 +80,7 @@ interface AnalyticsStoreState {
 const sharedPeriodKeys = {
   period: "analyticsPeriod",
   customFrom: "analyticsCustomFrom",
-  customTo: "analyticsCustomTo"
+  customTo: "analyticsCustomTo",
 } as const;
 
 const overviewKeys = {
@@ -82,7 +88,7 @@ const overviewKeys = {
   ...sharedPeriodKeys,
   queryKey: "overviewQueryKey",
   isFetching: "isFetchingOverview",
-  hydrated: "overviewHydrated"
+  hydrated: "overviewHydrated",
 } as const;
 
 const replyBreakdownKeys = {
@@ -90,7 +96,7 @@ const replyBreakdownKeys = {
   ...sharedPeriodKeys,
   queryKey: "replyBreakdownQueryKey",
   isFetching: "isFetchingReplyBreakdown",
-  hydrated: "replyBreakdownHydrated"
+  hydrated: "replyBreakdownHydrated",
 } as const;
 
 const campaignChartKeys = {
@@ -98,7 +104,7 @@ const campaignChartKeys = {
   ...sharedPeriodKeys,
   queryKey: "campaignChartQueryKey",
   isFetching: "isFetchingCampaignChart",
-  hydrated: "campaignChartHydrated"
+  hydrated: "campaignChartHydrated",
 } as const;
 
 export const useAnalyticsStore = create<AnalyticsStoreState>((set, get) => {
@@ -110,46 +116,52 @@ export const useAnalyticsStore = create<AnalyticsStoreState>((set, get) => {
       customTo: get().analyticsCustomTo,
       queryKey: get().overviewQueryKey,
       isFetching: get().isFetchingOverview,
-      hydrated: get().overviewHydrated
+      hydrated: get().overviewHydrated,
     }),
     set,
     overviewKeys,
-    getAnalyticsOverview
+    getAnalyticsOverview,
   );
 
-  const replyBreakdownSlice = createPeriodQuerySliceHandlers<AnalyticsReplyBreakdownData>(
-    () => ({
-      data: get().replyBreakdown,
-      period: get().analyticsPeriod,
-      customFrom: get().analyticsCustomFrom,
-      customTo: get().analyticsCustomTo,
-      queryKey: get().replyBreakdownQueryKey,
-      isFetching: get().isFetchingReplyBreakdown,
-      hydrated: get().replyBreakdownHydrated
-    }),
-    set,
-    replyBreakdownKeys,
-    getAnalyticsReplyBreakdown
-  );
+  const replyBreakdownSlice =
+    createPeriodQuerySliceHandlers<AnalyticsReplyBreakdownData>(
+      () => ({
+        data: get().replyBreakdown,
+        period: get().analyticsPeriod,
+        customFrom: get().analyticsCustomFrom,
+        customTo: get().analyticsCustomTo,
+        queryKey: get().replyBreakdownQueryKey,
+        isFetching: get().isFetchingReplyBreakdown,
+        hydrated: get().replyBreakdownHydrated,
+      }),
+      set,
+      replyBreakdownKeys,
+      getAnalyticsReplyBreakdown,
+    );
 
-  const campaignChartSlice = createPeriodQuerySliceHandlers<AnalyticsCampaignChartData>(
-    () => ({
-      data: get().campaignChart,
-      period: get().analyticsPeriod,
-      customFrom: get().analyticsCustomFrom,
-      customTo: get().analyticsCustomTo,
-      queryKey: get().campaignChartQueryKey,
-      isFetching: get().isFetchingCampaignChart,
-      hydrated: get().campaignChartHydrated
-    }),
-    set,
-    campaignChartKeys,
-    getAnalyticsCampaignChart
-  );
+  const campaignChartSlice =
+    createPeriodQuerySliceHandlers<AnalyticsCampaignChartData>(
+      () => ({
+        data: get().campaignChart,
+        period: get().analyticsPeriod,
+        customFrom: get().analyticsCustomFrom,
+        customTo: get().analyticsCustomTo,
+        queryKey: get().campaignChartQueryKey,
+        isFetching: get().isFetchingCampaignChart,
+        hydrated: get().campaignChartHydrated,
+      }),
+      set,
+      campaignChartKeys,
+      getAnalyticsCampaignChart,
+    );
 
   const resolveSentVsRepliesWeeks = () => {
     const { analyticsPeriod, analyticsCustomFrom, analyticsCustomTo } = get();
-    return periodToSentVsRepliesWeeks(analyticsPeriod, analyticsCustomFrom, analyticsCustomTo);
+    return periodToSentVsRepliesWeeks(
+      analyticsPeriod,
+      analyticsCustomFrom,
+      analyticsCustomTo,
+    );
   };
 
   const refetchPeriodScopedAnalytics = async () => {
@@ -157,7 +169,7 @@ export const useAnalyticsStore = create<AnalyticsStoreState>((set, get) => {
       get().fetchOverview({ force: true }),
       get().fetchSentVsReplies({ force: true }),
       get().fetchReplyBreakdown({ force: true }),
-      get().fetchCampaignChart({ force: true })
+      get().fetchCampaignChart({ force: true }),
     ]);
   };
 
@@ -184,11 +196,19 @@ export const useAnalyticsStore = create<AnalyticsStoreState>((set, get) => {
       const periodKey = `${get().analyticsPeriod}|${get().analyticsCustomFrom}|${get().analyticsCustomTo}`;
       const cacheKey = `${periodKey}|${weeks}`;
 
-      if (!options.force && get().sentVsRepliesHydrated && cacheKey === get().sentVsRepliesCacheKey) {
+      if (
+        !options.force &&
+        get().sentVsRepliesHydrated &&
+        cacheKey === get().sentVsRepliesCacheKey
+      ) {
         return;
       }
 
-      set({ isFetchingSentVsReplies: true, sentVsRepliesWeeks: weeks, sentVsRepliesCacheKey: cacheKey });
+      set({
+        isFetchingSentVsReplies: true,
+        sentVsRepliesWeeks: weeks,
+        sentVsRepliesCacheKey: cacheKey,
+      });
       try {
         const response = await getAnalyticsSentVsReplies({ weeks });
         if (!response.success || !response.data) {
@@ -197,7 +217,7 @@ export const useAnalyticsStore = create<AnalyticsStoreState>((set, get) => {
         }
         set({
           sentVsReplies: response.data,
-          sentVsRepliesHydrated: true
+          sentVsRepliesHydrated: true,
         });
       } catch (error) {
         showApiErrorToast(error);
@@ -236,7 +256,7 @@ export const useAnalyticsStore = create<AnalyticsStoreState>((set, get) => {
       try {
         const response = await getAnalyticsCampaignComparison({
           page,
-          limit: get().campaignComparisonLimit
+          limit: get().campaignComparisonLimit,
         });
         if (!response.success || !response.data) {
           showApiErrorToast(response);
@@ -247,7 +267,7 @@ export const useAnalyticsStore = create<AnalyticsStoreState>((set, get) => {
           campaignComparison: campaigns,
           campaignComparisonHydrated: true,
           campaignComparisonPage: pagination.page,
-          campaignComparisonTotalPages: pagination.totalPages
+          campaignComparisonTotalPages: pagination.totalPages,
         });
       } catch (error) {
         showApiErrorToast(error);
@@ -278,13 +298,13 @@ export const useAnalyticsStore = create<AnalyticsStoreState>((set, get) => {
       set({
         analyticsPeriod: "custom",
         analyticsCustomFrom: from,
-        analyticsCustomTo: to
+        analyticsCustomTo: to,
       });
       if (isCustomAnalyticsRangeValid(from, to)) {
         void refetchPeriodScopedAnalytics();
       }
     },
 
-    refetchPeriodScopedAnalytics
+    refetchPeriodScopedAnalytics,
   };
 });

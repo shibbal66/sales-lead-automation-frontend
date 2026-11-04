@@ -1,10 +1,15 @@
-import { create } from "zustand";
-import { getLeadById as getLeadByIdApi, getLeads as getLeadsApi } from "@/services/lead/leadServices";
+import { createSessionStore as create } from "@/lib/sessionStores";
+import {
+  getLeadById as getLeadByIdApi,
+  getLeads as getLeadsApi,
+} from "@/services/lead/leadServices";
 import { showApiErrorToast } from "@/lib/apiToast";
 import { parseLeadsListResponse } from "@/lib/parseLeadsListResponse";
 import type { GetLeadByIdResponse, GetLeadsQuery, LeadApiModel } from "@/types";
 
-function leadFromByIdData(data: NonNullable<GetLeadByIdResponse["data"]>): LeadApiModel | null {
+function leadFromByIdData(
+  data: NonNullable<GetLeadByIdResponse["data"]>,
+): LeadApiModel | null {
   if ("lead" in data && data.lead) return data.lead;
   return data as LeadApiModel;
 }
@@ -58,7 +63,7 @@ export const useLeadStore = create<LeadStoreState>((set, get) => ({
         leads: parsed.leads,
         page: parsed.page,
         limit: parsed.limit,
-        total: parsed.total
+        total: parsed.total,
       });
     } finally {
       set({ isFetching: false });
@@ -81,5 +86,5 @@ export const useLeadStore = create<LeadStoreState>((set, get) => ({
     }
   },
 
-  clearSelectedLead: () => set({ selectedLead: null })
+  clearSelectedLead: () => set({ selectedLead: null }),
 }));

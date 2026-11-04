@@ -1,3 +1,5 @@
+import { CanceledError } from "axios";
+import { getSessionGeneration } from "@/lib/sessionStores";
 import axiosInstance from "./axiosInstance";
 import type { AuthAwareAxiosRequestConfig } from "./authTokenErrors";
 
@@ -10,19 +12,17 @@ async function apiInvoker<T>(
   method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH",
   data?: object,
   params?: object,
-  options?: ApiInvokerOptions
+  options?: ApiInvokerOptions,
 ): Promise<T> {
-  try {
-    const config: AuthAwareAxiosRequestConfig = { url, method, data, params };
-    if (options?.skipAuthRefresh) {
-      config._skipAuthRefresh = true;
-    }
-    const response = await axiosInstance(config);
-    return response.data;
-  } catch (error) {
-    console.error(`API call to ${url} failed: `, error);
-    throw error;
+  const generation = getSessionGeneration();
+  const config: AuthAwareAxiosRequestConfig = { url, method, data, params };
+  if (options?.skipAuthRefresh) {
+    config._skipAuthRefresh = true;
   }
+  const response = await axiosInstance(config);
+  if (generation !== getSessionGeneration())
+    throw new CanceledError("Session changed");
+  return response.data;
 }
 
 export default apiInvoker;

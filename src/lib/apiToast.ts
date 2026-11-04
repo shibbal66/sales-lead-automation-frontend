@@ -1,4 +1,4 @@
-import { AxiosError } from "axios";
+import { AxiosError, isCancel } from "axios";
 import { toast } from "@/components/ui/sonner";
 
 const DEFAULT_ERROR_MESSAGE = "Something went wrong. Please try again.";
@@ -16,7 +16,10 @@ function messageFromApiBody(data: unknown): string | null {
     const trimmed = data.trim();
     if (!trimmed) return null;
     try {
-      const parsed = JSON.parse(trimmed) as { message?: unknown; errors?: unknown[] };
+      const parsed = JSON.parse(trimmed) as {
+        message?: unknown;
+        errors?: unknown[];
+      };
       return messageFromApiBody(parsed);
     } catch {
       return trimmed;
@@ -29,7 +32,9 @@ function messageFromApiBody(data: unknown): string | null {
     if (Array.isArray(errors) && errors.length > 0) {
       const first = errors[0];
       const str =
-        typeof first === "string" ? first : ((first as { message?: string })?.message ?? JSON.stringify(first));
+        typeof first === "string"
+          ? first
+          : ((first as { message?: string })?.message ?? JSON.stringify(first));
       if (str && str !== "{}") return str;
     }
   }
@@ -64,8 +69,12 @@ export function getApiErrorMessage(error: unknown): string {
  * Show error toast with message from backend when available (AxiosError.response.data.message).
  */
 export function showApiErrorToast(error: unknown): void {
-  if (suppressApiErrorToasts) return;
-  if (error && typeof error === "object" && (error as Record<string, unknown>)[ERROR_TOAST_SHOWN]) {
+  if (suppressApiErrorToasts || isCancel(error)) return;
+  if (
+    error &&
+    typeof error === "object" &&
+    (error as Record<string, unknown>)[ERROR_TOAST_SHOWN]
+  ) {
     return;
   }
   if (error && typeof error === "object") {

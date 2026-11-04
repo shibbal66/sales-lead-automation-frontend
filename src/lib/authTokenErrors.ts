@@ -1,4 +1,4 @@
-import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
+import { AxiosError, type AxiosResponse, type AxiosRequestConfig } from "axios";
 import { END_POINT } from "@/lib/apiURL";
 
 export const TOKEN_EXPIRED_CODE = "TOKEN_EXPIRED";
@@ -18,7 +18,13 @@ const AUTH_ENDPOINTS = [
 
 export function isAuthEndpoint(url?: string): boolean {
   if (!url) return true;
-  return AUTH_ENDPOINTS.some((endpoint) => url.includes(endpoint));
+  const path = new URL(url, "https://local.invalid").pathname.replace(
+    /\/$/,
+    "",
+  );
+  return AUTH_ENDPOINTS.some(
+    (endpoint) => path === endpoint || path === `/api${endpoint}`,
+  );
 }
 
 /** Read API `code` from a response body or axios error payload. */
@@ -48,15 +54,16 @@ export function isTokenExpiredError(error: unknown): boolean {
   return status === 401 || status === 200 || status === 403;
 }
 
-export type AuthAwareAxiosRequestConfig = InternalAxiosRequestConfig & {
+export type AuthAwareAxiosRequestConfig = AxiosRequestConfig & {
   /** When true, TOKEN_EXPIRED responses are not retried via refresh (e.g. logout cleanup). */
   _skipAuthRefresh?: boolean;
+  _sessionGeneration?: number;
 };
 
 /** True when the interceptor should refresh the access token and retry. */
 export function shouldRefreshAccessToken(
   error: unknown,
-  config?: AuthAwareAxiosRequestConfig
+  config?: AuthAwareAxiosRequestConfig,
 ): boolean {
   if (isAuthEndpoint(config?.url)) return false;
   if (config?._skipAuthRefresh) return false;
@@ -64,14 +71,17 @@ export function shouldRefreshAccessToken(
 }
 
 /** Turn a successful HTTP response that carries TOKEN_EXPIRED into an axios error for the refresh flow. */
-export function tokenExpiredResponseToAxiosError(response: AxiosResponse): AxiosError {
+export function tokenExpiredResponseToAxiosError(
+  response: AxiosResponse,
+): AxiosError {
   const message =
-    (response.data as { message?: string })?.message ?? "Access token expired. Please login again.";
+    (response.data as { message?: string })?.message ??
+    "Access token expired. Please login again.";
   return new AxiosError(
     message,
     AxiosError.ERR_BAD_REQUEST,
     response.config,
     response.request,
-    { ...response, status: 401 }
+    { ...response, status: 401 },
   );
 }

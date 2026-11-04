@@ -1,10 +1,16 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { AppShell } from "@/components/layout/app-shell";
-import Home from "./pages/Home";
+const Home = lazy(() => import("./pages/Home"));
 import Login from "./pages/auth/Login";
 import Signup from "./pages/auth/Signup";
 import VerifyOtp from "./pages/auth/VerifyOtp";
@@ -13,13 +19,13 @@ import ResetPasswordOtp from "./pages/auth/ResetPasswordOtp";
 import ResetPassword from "./pages/auth/ResetPassword";
 import GoogleCallback from "./pages/auth/GoogleCallback";
 import CalendlyCallback from "./pages/auth/CalendlyCallback";
-import Dashboard from "./pages/Dashboard";
-import Leads from "./pages/Leads";
-import Campaigns from "./pages/Campaigns";
-import Meetings from "./pages/Meetings";
-import Analytics from "./pages/Analytics";
-import Notifications from "./pages/Notifications";
-import Settings from "./pages/Settings";
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Leads = lazy(() => import("./pages/Leads"));
+const Campaigns = lazy(() => import("./pages/Campaigns"));
+const Meetings = lazy(() => import("./pages/Meetings"));
+const Analytics = lazy(() => import("./pages/Analytics"));
+const Notifications = lazy(() => import("./pages/Notifications"));
+const Settings = lazy(() => import("./pages/Settings"));
 import BillingSuccess from "./pages/billing/BillingSuccess";
 import BillingCancel from "./pages/billing/BillingCancel";
 import PrivacyPolicy from "./pages/legal/PrivacyPolicy";
@@ -50,9 +56,16 @@ function AppRoutes() {
     <Routes>
       <Route
         path="/"
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Home />}
+        element={
+          isAuthenticated ? <Navigate to="/dashboard" replace /> : <Home />
+        }
       />
-      <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />} />
+      <Route
+        path="/login"
+        element={
+          isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />
+        }
+      />
       <Route path="/signup" element={<Signup />} />
       <Route path="/verify-otp" element={<VerifyOtp />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -62,7 +75,11 @@ function AppRoutes() {
       <Route path="/auth/calendly/callback" element={<CalendlyCallback />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />
-      <Route element={isAuthenticated ? <AppShell /> : <Navigate to="/login" replace />}>
+      <Route
+        element={
+          isAuthenticated ? <AppShell /> : <Navigate to="/login" replace />
+        }
+      >
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/leads" element={<Leads />} />
         <Route path="/campaigns" element={<Campaigns />} />
@@ -71,7 +88,10 @@ function AppRoutes() {
         <Route path="/meetings" element={<Meetings />} />
         <Route path="/analytics" element={<Analytics />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/settings/integrations" element={<SettingsIntegrationsRedirect />} />
+        <Route
+          path="/settings/integrations"
+          element={<SettingsIntegrationsRedirect />}
+        />
         <Route path="/billing/success" element={<BillingSuccess />} />
         <Route path="/billing/cancel" element={<BillingCancel />} />
       </Route>
@@ -85,7 +105,15 @@ const App = () => (
     <TooltipProvider>
       <Sonner />
       <BrowserRouter>
-        <AppRoutes />
+        <Suspense
+          fallback={
+            <div className="p-8 text-center" role="status">
+              Loading…
+            </div>
+          }
+        >
+          <AppRoutes />
+        </Suspense>
       </BrowserRouter>
     </TooltipProvider>
   </ThemeProvider>

@@ -6,7 +6,16 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { Bot, Hand, Check, ArrowLeft, ArrowRight, Plus, Trash2, Users } from "lucide-react";
+import {
+  Bot,
+  Hand,
+  Check,
+  ArrowLeft,
+  ArrowRight,
+  Plus,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { showApiErrorToast, showApiSuccessToast } from "@/lib/apiToast";
 import { PhoneNumberField } from "@/components/shared/phone-number-field";
 import {
@@ -20,21 +29,26 @@ import {
   CALL_TO_ACTION_MAX_LENGTH,
   MAIL_TRAINING_INSTRUCTION_MAX_LENGTH,
   CAMPAIGN_GOAL_MAX_LENGTH,
-  MAIL_TEMPLATE_SAMPLE_SUBJECT_MAX_LENGTH
+  MAIL_TEMPLATE_SAMPLE_SUBJECT_MAX_LENGTH,
 } from "@/validators";
 import { useCampaignStore } from "@/store/campaign/campaignStore";
 import { useBillingStore } from "@/store/billing/billingStore";
 import {
   getCurrentPlanName,
   getLeadCountPresets,
-  getMaxLeadsPerCampaign
+  getMaxLeadsPerCampaign,
 } from "@/lib/billing";
-import { CAMPAIGN_LEAD_SOURCES, CAMPAIGN_TONES } from "@/lib/campaignPresentation";
+import {
+  CAMPAIGN_LEAD_SOURCES,
+  CAMPAIGN_TONES,
+} from "@/lib/campaignPresentation";
 import type { CreateCampaignRequest, MailTemplateSample } from "@/types";
 import type { CreateCampaignFormValues } from "@/validators";
 import type { ZodError } from "zod";
 
-type CampaignFormErrors = Partial<Record<keyof CreateCampaignFormValues, string>> & {
+type CampaignFormErrors = Partial<
+  Record<keyof CreateCampaignFormValues, string>
+> & {
   sampleDraft?: string;
 };
 
@@ -43,12 +57,19 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-const stepLabels = ["Basics", "Run Mode", "Sender", "AI Instructions", "Template Samples", "Target Leads"] as const;
+const stepLabels = [
+  "Basics",
+  "Run Mode",
+  "Sender",
+  "AI Instructions",
+  "Template Samples",
+  "Target Leads",
+] as const;
 const totalSteps = stepLabels.length;
 const sampleContentFormats = [
   { id: "body", label: "Plain body" },
   { id: "html", label: "HTML" },
-  { id: "text", label: "Plain text" }
+  { id: "text", label: "Plain text" },
 ] as const;
 type SampleContentFormat = (typeof sampleContentFormats)[number]["id"];
 
@@ -61,9 +82,12 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
   const planName = getCurrentPlanName(subscription);
   const campaignSchema = useMemo(
     () => createCampaignSchemaForPlan(maxLeadsPerCampaign),
-    [maxLeadsPerCampaign]
+    [maxLeadsPerCampaign],
   );
-  const presets = useMemo(() => getLeadCountPresets(maxLeadsPerCampaign), [maxLeadsPerCampaign]);
+  const presets = useMemo(
+    () => getLeadCountPresets(maxLeadsPerCampaign),
+    [maxLeadsPerCampaign],
+  );
 
   useEffect(() => {
     if (open) {
@@ -77,15 +101,19 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
   const [targetZone, setTargetZone] = useState("");
   const [targetTone, setTargetTone] = useState<string>(CAMPAIGN_TONES[0]);
   const [cta, setCta] = useState("");
-  const [leadSource, setLeadSource] = useState<CreateCampaignFormValues["lead_source"]>("both");
+  const [leadSource, setLeadSource] =
+    useState<CreateCampaignFormValues["lead_source"]>("both");
   const [mode, setMode] = useState<"auto" | "manual">("manual");
   const [senderDisplayName, setSenderDisplayName] = useState("");
   const [senderAddress, setSenderAddress] = useState("");
   const [senderPhone, setSenderPhone] = useState("");
   const [mailTrainingInstruction, setMailTrainingInstruction] = useState("");
-  const [templateSamples, setTemplateSamples] = useState<MailTemplateSample[]>([]);
+  const [templateSamples, setTemplateSamples] = useState<MailTemplateSample[]>(
+    [],
+  );
   const [sampleSubject, setSampleSubject] = useState("");
-  const [sampleContentFormat, setSampleContentFormat] = useState<SampleContentFormat>("body");
+  const [sampleContentFormat, setSampleContentFormat] =
+    useState<SampleContentFormat>("body");
   const [sampleBody, setSampleBody] = useState("");
   const [sampleHtml, setSampleHtml] = useState("");
   const [sampleText, setSampleText] = useState("");
@@ -93,7 +121,7 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
   const [errors, setErrors] = useState<CampaignFormErrors>({});
 
   const buildDraftPayload = (
-    overrides: Partial<CreateCampaignFormValues> = {}
+    overrides: Partial<CreateCampaignFormValues> = {},
   ): CreateCampaignFormValues => ({
     name,
     goal,
@@ -109,21 +137,33 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
     sender_phone: senderPhone,
     target_leads: typeof leadCount === "number" ? leadCount : 0,
     status: "draft",
-    ...overrides
+    ...overrides,
   });
 
-  const getStepFields = (currentStep: number): Array<keyof CreateCampaignFormValues> => {
+  const getStepFields = (
+    currentStep: number,
+  ): Array<keyof CreateCampaignFormValues> => {
     if (currentStep === 1) {
-      return ["name", "goal", "target_zone", "target_tone", "call_to_action", "lead_source"];
+      return [
+        "name",
+        "goal",
+        "target_zone",
+        "target_tone",
+        "call_to_action",
+        "lead_source",
+      ];
     }
     if (currentStep === 2) return ["run_mode"];
-    if (currentStep === 3) return ["sender_display_name", "sender_address", "sender_phone"];
+    if (currentStep === 3)
+      return ["sender_display_name", "sender_address", "sender_phone"];
     if (currentStep === 4) return ["mail_training_instruction"];
     if (currentStep === 5) return ["mail_template_samples"];
     return ["target_leads"];
   };
 
-  const mapZodErrors = (error: ZodError<CreateCampaignFormValues>): CampaignFormErrors => {
+  const mapZodErrors = (
+    error: ZodError<CreateCampaignFormValues>,
+  ): CampaignFormErrors => {
     const fieldErrors = error.flatten().fieldErrors;
     return {
       name: fieldErrors.name?.[0],
@@ -139,13 +179,13 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
       sender_address: fieldErrors.sender_address?.[0],
       sender_phone: fieldErrors.sender_phone?.[0],
       target_leads: fieldErrors.target_leads?.[0],
-      status: fieldErrors.status?.[0]
+      status: fieldErrors.status?.[0],
     };
   };
 
   const validateFields = (
     fields: Array<keyof CreateCampaignFormValues>,
-    overrides: Partial<CreateCampaignFormValues> = {}
+    overrides: Partial<CreateCampaignFormValues> = {},
   ) => {
     const parsed = campaignSchema.safeParse(buildDraftPayload(overrides));
     const allErrors = !parsed.success ? mapZodErrors(parsed.error) : {};
@@ -171,7 +211,7 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
   const patchField = <K extends keyof CreateCampaignFormValues>(
     field: K,
     value: CreateCampaignFormValues[K],
-    apply: () => void
+    apply: () => void,
   ) => {
     apply();
     validateFields([field], { [field]: value });
@@ -189,12 +229,17 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
     subject: sampleSubject,
     body: sampleContentFormat === "body" ? sampleBody : "",
     html: sampleContentFormat === "html" ? sampleHtml : "",
-    text: sampleContentFormat === "text" ? sampleText : ""
+    text: sampleContentFormat === "text" ? sampleText : "",
   });
 
   const hasSampleDraftContent = (
-    draft: ReturnType<typeof buildSampleDraftPayload> = buildSampleDraftPayload()
-  ) => [draft.subject, draft.body, draft.html, draft.text].some((part) => part.trim().length > 0);
+    draft: ReturnType<
+      typeof buildSampleDraftPayload
+    > = buildSampleDraftPayload(),
+  ) =>
+    [draft.subject, draft.body, draft.html, draft.text].some(
+      (part) => part.trim().length > 0,
+    );
 
   const clearSampleDraft = () => {
     setSampleSubject("");
@@ -211,11 +256,15 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
       return { ok: true, samples: templateSamples };
     }
 
-    const parsed = mailTemplateSampleSchema.safeParse(buildSampleDraftPayload());
+    const parsed = mailTemplateSampleSchema.safeParse(
+      buildSampleDraftPayload(),
+    );
     if (!parsed.success) {
       return {
         ok: false,
-        error: parsed.error.errors[0]?.message ?? "Please complete subject and email content."
+        error:
+          parsed.error.errors[0]?.message ??
+          "Please complete subject and email content.",
       };
     }
 
@@ -232,16 +281,25 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
     const body = draft?.body ?? sampleBody;
     const html = draft?.html ?? sampleHtml;
     const text = draft?.text ?? sampleText;
-    const hasDraftContent = [subject, body, html, text].some((part) => part.trim().length > 0);
+    const hasDraftContent = [subject, body, html, text].some(
+      (part) => part.trim().length > 0,
+    );
 
     if (!hasDraftContent) {
       setErrors((prev) => ({ ...prev, sampleDraft: undefined }));
       return;
     }
 
-    const parsed = mailTemplateSampleSchema.safeParse({ subject, body, html, text });
+    const parsed = mailTemplateSampleSchema.safeParse({
+      subject,
+      body,
+      html,
+      text,
+    });
     if (!parsed.success) {
-      const message = parsed.error.errors[0]?.message ?? "Please complete subject and email content.";
+      const message =
+        parsed.error.errors[0]?.message ??
+        "Please complete subject and email content.";
       setErrors((prev) => ({ ...prev, sampleDraft: message }));
       return;
     }
@@ -279,9 +337,13 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
   };
 
   const handleAddTemplateSample = () => {
-    const parsed = mailTemplateSampleSchema.safeParse(buildSampleDraftPayload());
+    const parsed = mailTemplateSampleSchema.safeParse(
+      buildSampleDraftPayload(),
+    );
     if (!parsed.success) {
-      const first = parsed.error.errors[0]?.message ?? "Please complete subject and email content.";
+      const first =
+        parsed.error.errors[0]?.message ??
+        "Please complete subject and email content.";
       setErrors((prev) => ({ ...prev, sampleDraft: first }));
       return;
     }
@@ -289,7 +351,9 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
     setTemplateSamples(nextSamples);
     clearSampleDraft();
     setErrors((prev) => ({ ...prev, sampleDraft: undefined }));
-    validateFields(["mail_template_samples"], { mail_template_samples: nextSamples });
+    validateFields(["mail_template_samples"], {
+      mail_template_samples: nextSamples,
+    });
   };
 
   const handleNext = () => {
@@ -308,7 +372,11 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
       }
 
       setErrors((prev) => ({ ...prev, sampleDraft: undefined }));
-      if (!validateFields(["mail_template_samples"], { mail_template_samples: samples })) {
+      if (
+        !validateFields(["mail_template_samples"], {
+          mail_template_samples: samples,
+        })
+      ) {
         return;
       }
 
@@ -349,7 +417,9 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
   };
 
   const create = async () => {
-    const allFields = Object.keys(campaignSchema.shape) as Array<keyof CreateCampaignFormValues>;
+    const allFields = Object.keys(campaignSchema.shape) as Array<
+      keyof CreateCampaignFormValues
+    >;
     const resolved = resolveTemplateSamplesWithDraft();
     if (resolved.ok === false) {
       setStep(5);
@@ -365,7 +435,7 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
     }
 
     const parsed = campaignSchema.safeParse(
-      buildDraftPayload({ mail_template_samples: samples })
+      buildDraftPayload({ mail_template_samples: samples }),
     );
 
     if (!parsed.success) {
@@ -377,7 +447,9 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
     const payload = parsed.data as CreateCampaignRequest;
     try {
       const { campaign, message } = await createCampaign(payload);
-      showApiSuccessToast(message || `Campaign "${campaign.name}" created successfully.`);
+      showApiSuccessToast(
+        message || `Campaign "${campaign.name}" created successfully.`,
+      );
       closeAndReset();
     } catch {
       // Plan limit dialog or error toast is handled in the campaign store.
@@ -385,11 +457,16 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : dismiss())}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => (o ? onOpenChange(true) : dismiss())}
+    >
       <DialogContent className="max-w-3xl gap-0 overflow-hidden p-0">
         <div className="flex items-center justify-between border-b border-border p-5">
           <div>
-            <DialogTitle className="font-display text-lg font-bold">Create New Campaign</DialogTitle>
+            <DialogTitle className="font-display text-lg font-bold">
+              Create New Campaign
+            </DialogTitle>
             <p className="text-xs text-muted-foreground">
               Step {step} of {totalSteps} · {stepLabels[step - 1]}
             </p>
@@ -407,8 +484,9 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   className={cn(
                     "grid h-7 w-7 place-items-center rounded-full text-xs font-semibold transition-colors",
                     done && "bg-primary text-primary-foreground",
-                    active && "bg-primary/20 text-brand-text ring-2 ring-primary",
-                    !done && !active && "bg-muted text-muted-foreground"
+                    active &&
+                      "bg-primary/20 text-brand-text ring-2 ring-primary",
+                    !done && !active && "bg-muted text-muted-foreground",
                   )}
                 >
                   {done ? <Check className="h-3.5 w-3.5" /> : n}
@@ -416,12 +494,14 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                 <span
                   className={cn(
                     "hidden text-xs font-medium md:inline",
-                    active ? "text-foreground" : "text-muted-foreground"
+                    active ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
                   {label}
                 </span>
-                {i < stepLabels.length - 1 && <span className="h-px flex-1 bg-border" />}
+                {i < stepLabels.length - 1 && (
+                  <span className="h-px flex-1 bg-border" />
+                )}
               </div>
             );
           })}
@@ -443,7 +523,9 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   }}
                   placeholder="e.g. Q2 Outbound SaaS"
                 />
-                {errors.name ? <p className="text-xs text-destructive">{errors.name}</p> : null}
+                {errors.name ? (
+                  <p className="text-xs text-destructive">{errors.name}</p>
+                ) : null}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="goal">Campaign goal / description</Label>
@@ -453,10 +535,16 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   value={goal}
                   maxLength={CAMPAIGN_GOAL_MAX_LENGTH}
                   aria-invalid={!!errors.goal}
-                  onChange={(e) => patchField("goal", e.target.value, () => setGoal(e.target.value))}
+                  onChange={(e) =>
+                    patchField("goal", e.target.value, () =>
+                      setGoal(e.target.value),
+                    )
+                  }
                   placeholder="What is the objective of this campaign?"
                 />
-                {errors.goal ? <p className="text-xs text-destructive">{errors.goal}</p> : null}
+                {errors.goal ? (
+                  <p className="text-xs text-destructive">{errors.goal}</p>
+                ) : null}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="targetZone">Target zone</Label>
@@ -466,12 +554,18 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   maxLength={TARGET_ZONE_MAX_LENGTH}
                   aria-invalid={!!errors.target_zone}
                   onChange={(e) => {
-                    const next = sanitizeCampaignTargetZoneInput(e.target.value);
+                    const next = sanitizeCampaignTargetZoneInput(
+                      e.target.value,
+                    );
                     patchField("target_zone", next, () => setTargetZone(next));
                   }}
                   placeholder="e.g. North America SaaS Companies"
                 />
-                {errors.target_zone ? <p className="text-xs text-destructive">{errors.target_zone}</p> : null}
+                {errors.target_zone ? (
+                  <p className="text-xs text-destructive">
+                    {errors.target_zone}
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-2">
                 <Label>Target tone</Label>
@@ -480,19 +574,25 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                     <button
                       key={t}
                       type="button"
-                      onClick={() => patchField("target_tone", t, () => setTargetTone(t))}
+                      onClick={() =>
+                        patchField("target_tone", t, () => setTargetTone(t))
+                      }
                       className={cn(
                         "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
                         targetTone === t
                           ? "border-primary bg-primary/15 text-brand-text"
-                          : "border-border text-muted-foreground hover:bg-muted"
+                          : "border-border text-muted-foreground hover:bg-muted",
                       )}
                     >
                       {t}
                     </button>
                   ))}
                 </div>
-                {errors.target_tone ? <p className="text-xs text-destructive">{errors.target_tone}</p> : null}
+                {errors.target_tone ? (
+                  <p className="text-xs text-destructive">
+                    {errors.target_tone}
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="cta">Call to action</Label>
@@ -502,13 +602,17 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   maxLength={CALL_TO_ACTION_MAX_LENGTH}
                   aria-invalid={!!errors.call_to_action}
                   onChange={(e) => {
-                    const next = sanitizeCampaignCallToActionInput(e.target.value);
+                    const next = sanitizeCampaignCallToActionInput(
+                      e.target.value,
+                    );
                     patchField("call_to_action", next, () => setCta(next));
                   }}
                   placeholder="What action do you want leads to take?"
                 />
                 {errors.call_to_action ? (
-                  <p className="text-xs text-destructive">{errors.call_to_action}</p>
+                  <p className="text-xs text-destructive">
+                    {errors.call_to_action}
+                  </p>
                 ) : null}
               </div>
               <div className="space-y-2">
@@ -518,19 +622,27 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                     <button
                       key={source}
                       type="button"
-                      onClick={() => patchField("lead_source", source, () => setLeadSource(source))}
+                      onClick={() =>
+                        patchField("lead_source", source, () =>
+                          setLeadSource(source),
+                        )
+                      }
                       className={cn(
                         "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors capitalize",
                         leadSource === source
                           ? "border-primary bg-primary/15 text-brand-text"
-                          : "border-border text-muted-foreground hover:bg-muted"
+                          : "border-border text-muted-foreground hover:bg-muted",
                       )}
                     >
                       {source}
                     </button>
                   ))}
                 </div>
-                {errors.lead_source ? <p className="text-xs text-destructive">{errors.lead_source}</p> : null}
+                {errors.lead_source ? (
+                  <p className="text-xs text-destructive">
+                    {errors.lead_source}
+                  </p>
+                ) : null}
               </div>
             </div>
           )}
@@ -545,15 +657,15 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                       icon: Bot,
                       title: "Automatic Mode",
                       desc: "Emails and follow-ups send automatically on schedule.",
-                      color: "primary"
+                      color: "primary",
                     },
                     {
                       id: "manual",
                       icon: Hand,
                       title: "Manual Mode",
-                      desc: "Every email goes to your drafts for review before sending.",
-                      color: "warning"
-                    }
+                      desc: "Start outreach yourself. The agent generates and sends emails when you click Send emails.",
+                      color: "warning",
+                    },
                   ] as const
                 ).map((c) => {
                   const selected = mode === c.id;
@@ -562,14 +674,16 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                     <button
                       key={c.id}
                       type="button"
-                      onClick={() => patchField("run_mode", c.id, () => setMode(c.id))}
+                      onClick={() =>
+                        patchField("run_mode", c.id, () => setMode(c.id))
+                      }
                       className={cn(
                         "relative flex flex-col items-start gap-3 rounded-xl border-2 p-5 text-left transition-all",
                         selected
                           ? c.color === "primary"
                             ? "border-primary bg-primary/10"
                             : "border-warning bg-warning/10"
-                          : "border-border bg-surface hover:bg-muted/40"
+                          : "border-border bg-surface hover:bg-muted/40",
                       )}
                     >
                       {selected && (
@@ -578,7 +692,7 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                             "absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full text-white",
                             c.color === "primary"
                               ? "bg-primary text-primary-foreground"
-                              : "bg-warning text-warning-foreground"
+                              : "bg-warning text-warning-foreground",
                           )}
                         >
                           <Check className="h-3.5 w-3.5" />
@@ -587,25 +701,34 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                       <div
                         className={cn(
                           "grid h-10 w-10 place-items-center rounded-lg",
-                          c.color === "primary" ? "bg-primary/15 text-primary" : "bg-warning/15 text-warning"
+                          c.color === "primary"
+                            ? "bg-primary/15 text-primary"
+                            : "bg-warning/15 text-warning",
                         )}
                       >
                         <Icon className="h-5 w-5" />
                       </div>
-                      <h3 className="font-display text-base font-bold">{c.title}</h3>
+                      <h3 className="font-display text-base font-bold">
+                        {c.title}
+                      </h3>
                       <p className="text-sm text-muted-foreground">{c.desc}</p>
                     </button>
                   );
                 })}
               </div>
-              {errors.run_mode ? <p className="mt-3 text-xs text-destructive">{errors.run_mode}</p> : null}
+              {errors.run_mode ? (
+                <p className="mt-3 text-xs text-destructive">
+                  {errors.run_mode}
+                </p>
+              ) : null}
             </>
           )}
 
           {step === 3 && (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                These details appear as the sender on outbound emails for this campaign.
+                These details appear as the sender on outbound emails for this
+                campaign.
               </p>
               <div className="space-y-1.5">
                 <Label htmlFor="senderDisplayName">Sender display name</Label>
@@ -614,12 +737,16 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   value={senderDisplayName}
                   aria-invalid={!!errors.sender_display_name}
                   onChange={(e) =>
-                    patchField("sender_display_name", e.target.value, () => setSenderDisplayName(e.target.value))
+                    patchField("sender_display_name", e.target.value, () =>
+                      setSenderDisplayName(e.target.value),
+                    )
                   }
                   placeholder="e.g. Alex from Rapid AI"
                 />
                 {errors.sender_display_name ? (
-                  <p className="text-xs text-destructive">{errors.sender_display_name}</p>
+                  <p className="text-xs text-destructive">
+                    {errors.sender_display_name}
+                  </p>
                 ) : null}
               </div>
               <div className="space-y-1.5">
@@ -630,12 +757,16 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   value={senderAddress}
                   aria-invalid={!!errors.sender_address}
                   onChange={(e) =>
-                    patchField("sender_address", e.target.value, () => setSenderAddress(e.target.value))
+                    patchField("sender_address", e.target.value, () =>
+                      setSenderAddress(e.target.value),
+                    )
                   }
                   placeholder="e.g. 123 Main St, Anytown, USA"
                 />
                 {errors.sender_address ? (
-                  <p className="text-xs text-destructive">{errors.sender_address}</p>
+                  <p className="text-xs text-destructive">
+                    {errors.sender_address}
+                  </p>
                 ) : null}
               </div>
               <PhoneNumberField
@@ -661,17 +792,22 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   maxLength={MAIL_TRAINING_INSTRUCTION_MAX_LENGTH}
                   aria-invalid={!!errors.mail_training_instruction}
                   onChange={(e) =>
-                    patchField("mail_training_instruction", e.target.value, () =>
-                      setMailTrainingInstruction(e.target.value)
+                    patchField(
+                      "mail_training_instruction",
+                      e.target.value,
+                      () => setMailTrainingInstruction(e.target.value),
                     )
                   }
                   placeholder="Tell the AI how to write emails: tone, length, personalization rules, CTA style..."
                 />
                 <p className="text-right text-[11px] text-muted-foreground">
-                  {mailTrainingInstruction.length} / {MAIL_TRAINING_INSTRUCTION_MAX_LENGTH}
+                  {mailTrainingInstruction.length} /{" "}
+                  {MAIL_TRAINING_INSTRUCTION_MAX_LENGTH}
                 </p>
                 {errors.mail_training_instruction ? (
-                  <p className="text-xs text-destructive">{errors.mail_training_instruction}</p>
+                  <p className="text-xs text-destructive">
+                    {errors.mail_training_instruction}
+                  </p>
                 ) : null}
               </div>
             </div>
@@ -682,8 +818,8 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
               <div>
                 <p className="font-semibold">Mail template samples</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Add one or more example emails. For each sample, choose one content format (plain body, HTML, or
-                  plain text).
+                  Add one or more example emails. For each sample, choose one
+                  content format (plain body, HTML, or plain text).
                 </p>
               </div>
 
@@ -706,11 +842,19 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   <Label>Email content</Label>
                   <Tabs
                     value={sampleContentFormat}
-                    onValueChange={(value) => handleSampleContentFormatChange(value as SampleContentFormat)}
+                    onValueChange={(value) =>
+                      handleSampleContentFormatChange(
+                        value as SampleContentFormat,
+                      )
+                    }
                   >
                     <TabsList className="grid h-10 w-full grid-cols-3">
                       {sampleContentFormats.map((format) => (
-                        <TabsTrigger key={format.id} value={format.id} className="text-xs sm:text-sm">
+                        <TabsTrigger
+                          key={format.id}
+                          value={format.id}
+                          className="text-xs sm:text-sm"
+                        >
                           {format.label}
                         </TabsTrigger>
                       ))}
@@ -743,10 +887,21 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                       />
                     </TabsContent>
                   </Tabs>
-                  <p className="text-xs text-muted-foreground">Enter content in one format only.</p>
+                  <p className="text-xs text-muted-foreground">
+                    Enter content in one format only.
+                  </p>
                 </div>
-                {errors.sampleDraft ? <p className="text-xs text-destructive">{errors.sampleDraft}</p> : null}
-                <Button type="button" variant="outline" size="sm" onClick={handleAddTemplateSample}>
+                {errors.sampleDraft ? (
+                  <p className="text-xs text-destructive">
+                    {errors.sampleDraft}
+                  </p>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAddTemplateSample}
+                >
                   <Plus className="h-3.5 w-3.5" /> Add template sample
                 </Button>
               </div>
@@ -763,7 +918,11 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                         {sample.body || sample.html || sample.text}
                       </p>
                       <p className="mt-1 text-[11px] text-muted-foreground">
-                        {sample.body ? "Plain body" : sample.html ? "HTML" : "Plain text"}
+                        {sample.body
+                          ? "Plain body"
+                          : sample.html
+                            ? "HTML"
+                            : "Plain text"}
                       </p>
                     </div>
                     <Button
@@ -775,7 +934,10 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                         patchField(
                           "mail_template_samples",
                           templateSamples.filter((_, idx) => idx !== i),
-                          () => setTemplateSamples((prev) => prev.filter((_, idx) => idx !== i))
+                          () =>
+                            setTemplateSamples((prev) =>
+                              prev.filter((_, idx) => idx !== i),
+                            ),
                         )
                       }
                     >
@@ -789,7 +951,9 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   </p>
                 )}
                 {errors.mail_template_samples ? (
-                  <p className="text-xs text-destructive">{errors.mail_template_samples}</p>
+                  <p className="text-xs text-destructive">
+                    {errors.mail_template_samples}
+                  </p>
                 ) : null}
               </div>
             </div>
@@ -798,20 +962,31 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
           {step === 6 && (
             <div className="space-y-5">
               <div>
-                <p className="font-semibold">How many leads do you want to target?</p>
+                <p className="font-semibold">
+                  How many leads do you want to target?
+                </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  We&apos;ll source and enrich leads from your audience pool to match this number.
+                  We&apos;ll source and enrich leads from your audience pool to
+                  match this number.
                 </p>
               </div>
 
               <div className="rounded-xl border border-border bg-surface p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Label htmlFor="leadCount" className="text-xs uppercase tracking-wide text-muted-foreground">
+                  <Label
+                    htmlFor="leadCount"
+                    className="text-xs uppercase tracking-wide text-muted-foreground"
+                  >
                     Number of leads
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">{planName}</span>· up to{" "}
-                    <span className="font-medium text-foreground">{maxLeadsPerCampaign.toLocaleString()}</span>{" "}
+                    <span className="font-medium text-foreground">
+                      {planName}
+                    </span>
+                    · up to{" "}
+                    <span className="font-medium text-foreground">
+                      {maxLeadsPerCampaign.toLocaleString()}
+                    </span>{" "}
                     leads per campaign
                   </p>
                 </div>
@@ -826,13 +1001,16 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                       value={leadCount}
                       onChange={(e) => {
                         const v = e.target.value;
-                        const parsed = v === "" ? "" : Math.max(0, parseInt(v, 10) || 0);
+                        const parsed =
+                          v === "" ? "" : Math.max(0, parseInt(v, 10) || 0);
                         const next =
                           typeof parsed === "number"
                             ? Math.min(parsed, maxLeadsPerCampaign)
                             : parsed;
                         const targetLeads = typeof next === "number" ? next : 0;
-                        patchField("target_leads", targetLeads, () => setLeadCount(next));
+                        patchField("target_leads", targetLeads, () =>
+                          setLeadCount(next),
+                        );
                       }}
                       placeholder="e.g. 250"
                       className="h-12 pl-9 font-display text-lg font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -846,12 +1024,14 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                     <button
                       key={p}
                       type="button"
-                      onClick={() => patchField("target_leads", p, () => setLeadCount(p))}
+                      onClick={() =>
+                        patchField("target_leads", p, () => setLeadCount(p))
+                      }
                       className={cn(
                         "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
                         leadCount === p
                           ? "border-primary bg-primary/15 text-brand-text"
-                          : "border-border text-muted-foreground hover:bg-muted"
+                          : "border-border text-muted-foreground hover:bg-muted",
                       )}
                     >
                       {p.toLocaleString()}
@@ -862,10 +1042,18 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
 
               {typeof leadCount === "number" && leadCount > 0 && (
                 <div className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 text-sm font-medium text-brand-text">
-                  Targeting <span className="font-bold">{leadCount.toLocaleString()}</span> leads in this campaign
+                  Targeting{" "}
+                  <span className="font-bold">
+                    {leadCount.toLocaleString()}
+                  </span>{" "}
+                  leads in this campaign
                 </div>
               )}
-              {errors.target_leads ? <p className="text-xs text-destructive">{errors.target_leads}</p> : null}
+              {errors.target_leads ? (
+                <p className="text-xs text-destructive">
+                  {errors.target_leads}
+                </p>
+              ) : null}
             </div>
           )}
         </div>

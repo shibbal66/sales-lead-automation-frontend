@@ -26,7 +26,7 @@ import type {
   RefreshTokenResponse,
   LogoutRequest,
   LogoutResponse,
-  LogoutAllResponse
+  LogoutAllResponse,
 } from "../../types";
 
 export function login(body: LoginRequest) {
@@ -40,35 +40,62 @@ export function getGoogleOAuthStartUrl(): string {
 }
 
 /** Complete OAuth after Google redirect (GET /auth/google/callback?code=). */
-export function googleOAuthCallback(params: { code?: string; error?: string }) {
-  return apiInvoker<GoogleCallbackResponse>(END_POINT.auth.googleCallback, "GET", undefined, params);
+export function googleOAuthCallback(params: {
+  code?: string;
+  state?: string;
+  error?: string;
+}) {
+  return apiInvoker<GoogleCallbackResponse>(
+    END_POINT.auth.googleCallback,
+    "GET",
+    undefined,
+    params,
+  );
 }
 
 /** Exchange Google `id_token` for app JWT pair (POST /auth/google/token). */
 export function exchangeGoogleIdToken(body: GoogleTokenExchangeRequest) {
-  return apiInvoker<GoogleTokenExchangeResponse>(END_POINT.auth.googleToken, "POST", body);
+  return apiInvoker<GoogleTokenExchangeResponse>(
+    END_POINT.auth.googleToken,
+    "POST",
+    body,
+  );
 }
 
 /** Google link status for the current user (GET /auth/google/status, bearer required). */
 export function getGoogleLinkStatus() {
-  return apiInvoker<GoogleLinkStatusResponse>(END_POINT.auth.googleStatus, "GET");
+  return apiInvoker<GoogleLinkStatusResponse>(
+    END_POINT.auth.googleStatus,
+    "GET",
+  );
 }
 
 /** Calendly OAuth start URL (GET /auth/calendly/connect?format=json, bearer required). */
 export function getCalendlyConnectUrl() {
-  return apiInvoker<CalendlyConnectResponse>(END_POINT.auth.calendlyConnect, "GET", undefined, {
-    format: "json"
-  });
+  return apiInvoker<CalendlyConnectResponse>(
+    END_POINT.auth.calendlyConnect,
+    "GET",
+    undefined,
+    {
+      format: "json",
+    },
+  );
 }
 
 /** Calendly link status for the current user (GET /auth/calendly/status, bearer required). */
 export function getCalendlyLinkStatus() {
-  return apiInvoker<CalendlyLinkStatusResponse>(END_POINT.auth.calendlyStatus, "GET");
+  return apiInvoker<CalendlyLinkStatusResponse>(
+    END_POINT.auth.calendlyStatus,
+    "GET",
+  );
 }
 
 /** Disconnect Calendly for the current user (DELETE /auth/calendly/disconnect, bearer required). */
 export function disconnectCalendly() {
-  return apiInvoker<CalendlyDisconnectResponse>(END_POINT.auth.calendlyDisconnect, "DELETE");
+  return apiInvoker<CalendlyDisconnectResponse>(
+    END_POINT.auth.calendlyDisconnect,
+    "DELETE",
+  );
 }
 
 export function signup(payload: SignupRequest) {
@@ -76,27 +103,51 @@ export function signup(payload: SignupRequest) {
 }
 
 export function validateOtp(payload: ValidateOtpRequest) {
-  return apiInvoker<ValidateOtpResponse>(END_POINT.auth.validateOtp, "POST", payload);
+  return apiInvoker<ValidateOtpResponse>(
+    END_POINT.auth.validateOtp,
+    "POST",
+    payload,
+  );
 }
 
 export function verifyOtp(payload: VerifyOtpRequest) {
-  return apiInvoker<VerifyOtpResponse>(END_POINT.auth.verifyOtp, "POST", payload);
+  return apiInvoker<VerifyOtpResponse>(
+    END_POINT.auth.verifyOtp,
+    "POST",
+    payload,
+  );
 }
 
 export function forgotPassword(payload: ForgotPasswordRequest) {
-  return apiInvoker<ForgotPasswordResponse>(END_POINT.auth.forgotPassword, "POST", payload);
+  return apiInvoker<ForgotPasswordResponse>(
+    END_POINT.auth.forgotPassword,
+    "POST",
+    payload,
+  );
 }
 
 export function resetPassword(payload: ResetPasswordRequest) {
-  return apiInvoker<ResetPasswordResponse>(END_POINT.auth.resetPassword, "POST", payload);
+  return apiInvoker<ResetPasswordResponse>(
+    END_POINT.auth.resetPassword,
+    "POST",
+    payload,
+  );
 }
 
 export function resendOtp(payload: ResendOtpRequest) {
-  return apiInvoker<ResendOtpResponse>(END_POINT.auth.resendOtp, "POST", payload);
+  return apiInvoker<ResendOtpResponse>(
+    END_POINT.auth.resendOtp,
+    "POST",
+    payload,
+  );
 }
 
 export function refreshToken(payload: RefreshTokenRequest) {
-  return apiInvoker<RefreshTokenResponse>(END_POINT.auth.refresh, "POST", payload);
+  return apiInvoker<RefreshTokenResponse>(
+    END_POINT.auth.refresh,
+    "POST",
+    payload,
+  );
 }
 
 export function logout(payload: LogoutRequest) {

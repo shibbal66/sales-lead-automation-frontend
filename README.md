@@ -22,17 +22,17 @@ A modern B2B SaaS frontend for **Rapid AI**: manage leads, run AI-assisted outbo
 
 ## Tech stack
 
-| Layer | Libraries |
-| :--- | :--- |
-| **Build** | [Vite](https://vitejs.dev/), [TypeScript](https://www.typescriptlang.org/) |
-| **UI** | [React 18](https://react.dev/), [React Router 6](https://reactrouter.com/), [Tailwind CSS 3](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/) (Radix primitives) |
-| **State** | [Zustand](https://zustand.docs.pmnd.rs/) |
-| **Forms / validation** | [React Hook Form](https://react-hook-form.com/), [Zod](https://zod.dev/) |
-| **HTTP** | [Axios](https://axios-http.com/) (interceptors, token refresh) |
-| **Charts** | [Recharts](https://recharts.org/) |
-| **Push** | [Firebase](https://firebase.google.com/) (FCM web) |
-| **Testing** | [Vitest](https://vitest.dev/), Testing Library, [Playwright](https://playwright.dev/) |
-| **Utilities** | [date-fns](https://date-fns.org/), [Lucide React](https://lucide.dev/), [Sonner](https://sonner.emilkowal.ski/) |
+| Layer                  | Libraries                                                                                                                                                                      |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Build**              | [Vite](https://vitejs.dev/), [TypeScript](https://www.typescriptlang.org/)                                                                                                     |
+| **UI**                 | [React 18](https://react.dev/), [React Router 6](https://reactrouter.com/), [Tailwind CSS 3](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/) (Radix primitives) |
+| **State**              | [Zustand](https://zustand.docs.pmnd.rs/)                                                                                                                                       |
+| **Forms / validation** | [React Hook Form](https://react-hook-form.com/), [Zod](https://zod.dev/)                                                                                                       |
+| **HTTP**               | [Axios](https://axios-http.com/) (interceptors, token refresh)                                                                                                                 |
+| **Charts**             | [Recharts](https://recharts.org/)                                                                                                                                              |
+| **Push**               | [Firebase](https://firebase.google.com/) (FCM web)                                                                                                                             |
+| **Testing**            | [Vitest](https://vitest.dev/), Testing Library, [Playwright](https://playwright.dev/)                                                                                          |
+| **Utilities**          | [date-fns](https://date-fns.org/), [Lucide React](https://lucide.dev/), [Sonner](https://sonner.emilkowal.ski/)                                                                |
 
 ## Getting started
 
@@ -83,15 +83,15 @@ A modern B2B SaaS frontend for **Rapid AI**: manage leads, run AI-assisted outbo
 
 ## Scripts
 
-| Command | Description |
-| :--- | :--- |
-| `npm run dev` | Start Vite dev server (default port **8080**) |
-| `npm run build` | Production build to `dist/` |
-| `npm run build:dev` | Development-mode build |
-| `npm run preview` | Preview production build locally |
-| `npm run lint` | Run ESLint |
-| `npm run test` | Run Vitest unit tests once |
-| `npm run test:watch` | Run Vitest in watch mode |
+| Command              | Description                                   |
+| :------------------- | :-------------------------------------------- |
+| `npm run dev`        | Start Vite dev server (default port **8080**) |
+| `npm run build`      | Production build to `dist/`                   |
+| `npm run build:dev`  | Development-mode build                        |
+| `npm run preview`    | Preview production build locally              |
+| `npm run lint`       | Run ESLint                                    |
+| `npm run test`       | Run Vitest unit tests once                    |
+| `npm run test:watch` | Run Vitest in watch mode                      |
 
 ## Project structure
 
@@ -151,46 +151,46 @@ sales-lead-automation-frontend/
 
 All client-side variables must use the `VITE_` prefix (exposed to the browser).
 
-| Variable | Description | Required |
-| :--- | :--- | :--- |
-| `VITE_API_BASE_URL` | Backend REST API base URL (e.g. `https://api.example.com/api`) | Yes |
-| `VITE_FIREBASE_API_KEY` | Firebase web app API key | For push |
-| `VITE_FIREBASE_AUTH_DOMAIN` | Firebase auth domain | For push |
-| `VITE_FIREBASE_PROJECT_ID` | Firebase project ID | For push |
-| `VITE_FIREBASE_STORAGE_BUCKET` | Firebase storage bucket | For push |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID` | FCM sender ID | For push |
-| `VITE_FIREBASE_APP_ID` | Firebase app ID | For push |
-| `VITE_FIREBASE_MEASUREMENT_ID` | Analytics measurement ID | Optional |
-| `VITE_FIREBASE_VAPID_KEY` | Web push VAPID key (FCM) | For push |
+| Variable                            | Description                                                    | Required |
+| :---------------------------------- | :------------------------------------------------------------- | :------- |
+| `VITE_API_BASE_URL`                 | Backend REST API base URL (e.g. `https://api.example.com/api`) | Yes      |
+| `VITE_FIREBASE_API_KEY`             | Firebase web app API key                                       | For push |
+| `VITE_FIREBASE_AUTH_DOMAIN`         | Firebase auth domain                                           | For push |
+| `VITE_FIREBASE_PROJECT_ID`          | Firebase project ID                                            | For push |
+| `VITE_FIREBASE_STORAGE_BUCKET`      | Firebase storage bucket                                        | For push |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | FCM sender ID                                                  | For push |
+| `VITE_FIREBASE_APP_ID`              | Firebase app ID                                                | For push |
+| `VITE_FIREBASE_MEASUREMENT_ID`      | Analytics measurement ID                                       | Optional |
+| `VITE_FIREBASE_VAPID_KEY`           | Web push VAPID key (FCM)                                       | For push |
 
 Server-only keys in `.env.example` (`FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`) belong on the **API server**, not this frontend.
 
 ## Routing overview
 
-| Path | Access | Description |
-| :--- | :--- | :--- |
-| `/` | Public | Marketing home (guests); redirects to dashboard when signed in |
-| `/login`, `/signup` | Public | Authentication |
-| `/verify-otp`, `/forgot-password`, `/reset-password` | Public | Account verification and password flows |
-| `/auth/google/callback` | Public | Google OAuth callback |
-| `/auth/calendly/callback` | Public | Calendly OAuth passthrough → API callback |
-| `/dashboard`, `/leads`, `/campaigns`, … | Protected | App shell (requires auth) |
-| `/billing/success`, `/billing/cancel` | Protected | Stripe checkout return handlers |
+| Path                                                 | Access    | Description                                                    |
+| :--------------------------------------------------- | :-------- | :------------------------------------------------------------- |
+| `/`                                                  | Public    | Marketing home (guests); redirects to dashboard when signed in |
+| `/login`, `/signup`                                  | Public    | Authentication                                                 |
+| `/verify-otp`, `/forgot-password`, `/reset-password` | Public    | Account verification and password flows                        |
+| `/auth/google/callback`                              | Public    | Google OAuth callback                                          |
+| `/auth/calendly/callback`                            | Public    | Calendly OAuth passthrough → API callback                      |
+| `/dashboard`, `/leads`, `/campaigns`, …              | Protected | App shell (requires auth)                                      |
+| `/billing/success`, `/billing/cancel`                | Protected | Stripe checkout return handlers                                |
 
 ## Auth and session notes
 
 - **Access token** is stored in `localStorage`; **refresh token** in `sessionStorage` (cleared when the browser tab/session ends).
-- On app load, `initializeAuth()` proactively calls `/auth/refresh` when both tokens exist.
+- On app load, `initializeAuth()` restores the stored session and fetches the current user; expired protected requests trigger access-token refresh.
 - Axios interceptors refresh on `TOKEN_EXPIRED` (HTTP 401 or 200 error body) and retry failed requests.
 
 ## Deployment (Render)
 
 The app is a static SPA deployed to [Render](https://render.com) as a **Static Site**.
 
-| Setting | Value |
-| :--- | :--- |
-| Build Command | `npm install && npm run build` |
-| Publish Directory | `dist` |
+| Setting           | Value                          |
+| :---------------- | :----------------------------- |
+| Build Command     | `npm install && npm run build` |
+| Publish Directory | `dist`                         |
 
 **SPA routing (required):** Direct URLs like `/login` and `/auth/google/callback` must serve the app shell (`index.html`) so React Router can handle the path. This repo uses two layers:
 
@@ -213,3 +213,7 @@ Set `VITE_API_BASE_URL` (and Firebase vars if using push) in Render **Environmen
 ## License
 
 Private property of RapidShips LLC.
+
+## Reliability rollout
+
+See [Frontend integration rollout](docs/FRONTEND-INTEGRATION-ROLLOUT.md) for the companion backend job-status endpoint, OAuth state/cookie requirements, session isolation, and deployment checks.

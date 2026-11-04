@@ -1,7 +1,13 @@
 import { differenceInDays, parseISO, startOfMonth } from "date-fns";
-import { formatPeriodDateRange, isCustomPeriodRangeValid } from "@/lib/periodQuery";
+import {
+  formatPeriodDateRange,
+  isCustomPeriodRangeValid,
+} from "@/lib/periodQuery";
 import type { PeriodQuery } from "@/lib/periodQuery";
-import type { AnalyticsSentVsRepliesData, AnalyticsSentVsRepliesPoint } from "@/types/analytics";
+import type {
+  AnalyticsSentVsRepliesData,
+  AnalyticsSentVsRepliesPoint,
+} from "@/types/analytics";
 
 export { formatPeriodDateRange as formatSentVsRepliesWeekRange };
 
@@ -11,18 +17,18 @@ export const ANALYTICS_SENT_VS_REPLIES_EMPTY_MESSAGE =
   "No emails sent or replies recorded for this period.";
 
 const PERIOD_TO_WEEKS: Record<Exclude<PeriodQuery, "custom">, number> = {
-  last_7_days: 2,
+  last_7_days: 1,
   last_30_days: 4,
   last_month: 4,
-  last_90_days: 12,
-  this_month: 4
+  last_90_days: 13,
+  this_month: 4,
 };
 
 /** Map page period filter to `weeks` query param for sent-vs-replies (approximate). */
 export function periodToSentVsRepliesWeeks(
   period: PeriodQuery,
   customFrom?: string,
-  customTo?: string
+  customTo?: string,
 ): number {
   if (period === "custom") {
     if (!isCustomPeriodRangeValid(customFrom, customTo)) {
@@ -52,7 +58,7 @@ export type SentVsRepliesChartPoint = {
 };
 
 export function sentVsRepliesSeriesToChartData(
-  series: AnalyticsSentVsRepliesPoint[] | undefined
+  series: AnalyticsSentVsRepliesPoint[] | undefined,
 ): SentVsRepliesChartPoint[] {
   if (!series?.length) return [];
   return series.map((point) => ({
@@ -60,13 +66,13 @@ export function sentVsRepliesSeriesToChartData(
     sent: point.sent,
     replies: point.replies,
     from: point.from,
-    to: point.to
+    to: point.to,
   }));
 }
 
 export function getSentVsRepliesSubtitle(
   data: AnalyticsSentVsRepliesData | null,
-  isLoading: boolean
+  isLoading: boolean,
 ): string {
   const totals = data?.totals;
   if (!totals) {

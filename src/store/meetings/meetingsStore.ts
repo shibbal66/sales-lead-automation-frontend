@@ -1,19 +1,22 @@
-import { create } from "zustand";
+import { createSessionStore as create } from "@/lib/sessionStores";
 import { getMeetingStats } from "@/services/dashboard/dashboardServices";
 import {
   cancelMeeting as cancelMeetingApi,
   createMeeting as createMeetingApi,
   getMeetings,
-  updateMeeting as updateMeetingApi
+  updateMeeting as updateMeetingApi,
 } from "@/services/meetings/meetingServices";
 import type { MeetingsFilterDraft } from "@/lib/meetings/filters";
-import { mapMeetingApiToListItem, mapMeetingsApiToListItems } from "@/lib/meetings/mapMeeting";
+import {
+  mapMeetingApiToListItem,
+  mapMeetingsApiToListItems,
+} from "@/lib/meetings/mapMeeting";
 import { DEFAULT_MEETINGS_LIMIT } from "@/lib/meetings/query";
 import {
   campaignFilterToQuery,
   dateFilterToIsoFrom,
   dateFilterToIsoTo,
-  statusFilterToQuery
+  statusFilterToQuery,
 } from "@/lib/meetings/filters";
 import { showApiErrorToast, showApiSuccessToast } from "@/lib/apiToast";
 import { useCampaignStore } from "@/store/campaign/campaignStore";
@@ -21,7 +24,7 @@ import type {
   CreateMeetingRequest,
   Meeting,
   MeetingsListQuery,
-  UpdateMeetingRequest
+  UpdateMeetingRequest,
 } from "@/types/meeting";
 import type { MeetingStatsData } from "@/types/meetingStats";
 
@@ -45,17 +48,16 @@ function draftToStoreFilters(draft: MeetingsFilterDraft): MeetingsStoreFilters {
     status: statusFilterToQuery(draft.status),
     campaign_id: campaignFilterToQuery(draft.campaignId),
     from: draft.fromDate ? dateFilterToIsoFrom(draft.fromDate) : undefined,
-    to: draft.toDate ? dateFilterToIsoTo(draft.toDate) : undefined
+    to: draft.toDate ? dateFilterToIsoTo(draft.toDate) : undefined,
   };
 }
 
 function replaceMeetingInLists(meeting: Meeting) {
-  return (state: {
-    meetings: Meeting[];
-    calendarMeetings: Meeting[];
-  }) => ({
+  return (state: { meetings: Meeting[]; calendarMeetings: Meeting[] }) => ({
     meetings: state.meetings.map((m) => (m.id === meeting.id ? meeting : m)),
-    calendarMeetings: state.calendarMeetings.map((m) => (m.id === meeting.id ? meeting : m))
+    calendarMeetings: state.calendarMeetings.map((m) =>
+      m.id === meeting.id ? meeting : m,
+    ),
   });
 }
 
@@ -77,18 +79,21 @@ interface MeetingsStoreState {
   calendarHydrated: boolean;
   meetingStatsHydrated: boolean;
   filters: MeetingsStoreFilters;
-  fetchMeetings: (options?: { page?: number; force?: boolean }) => Promise<void>;
+  fetchMeetings: (options?: {
+    page?: number;
+    force?: boolean;
+  }) => Promise<void>;
   fetchCalendarMeetings: (options?: { force?: boolean }) => Promise<void>;
   fetchMeetingStats: (options?: { force?: boolean }) => Promise<void>;
   applyFilters: (draft: MeetingsFilterDraft) => Promise<void>;
   createMeeting: (
     payload: CreateMeetingRequest,
-    options?: { campaignName?: string }
+    options?: { campaignName?: string },
   ) => Promise<Meeting | null>;
   updateMeeting: (
     id: string,
     payload: UpdateMeetingRequest,
-    options?: { campaignName?: string }
+    options?: { campaignName?: string },
   ) => Promise<Meeting | null>;
   cancelMeeting: (id: string) => Promise<Meeting | null>;
   refetchCurrent: () => Promise<void>;
@@ -149,20 +154,23 @@ export const useMeetingsStore = create<MeetingsStoreState>((set, get) => ({
       const response = await getMeetings({
         ...filters,
         page,
-        limit: DEFAULT_MEETINGS_LIMIT
+        limit: DEFAULT_MEETINGS_LIMIT,
       });
       if (!response.success || !response.data) {
         showApiErrorToast(response);
         return;
       }
-      const meetings = mapMeetingsApiToListItems(response.data, getCampaignNameByIdMap());
+      const meetings = mapMeetingsApiToListItems(
+        response.data,
+        getCampaignNameByIdMap(),
+      );
       const p = response.pagination;
       set({
         meetings,
         listHydrated: true,
         page: p?.page ?? page,
         total: p?.total ?? meetings.length,
-        totalPages: p?.totalPages ?? 1
+        totalPages: p?.totalPages ?? 1,
       });
     } catch (error) {
       showApiErrorToast(error);
@@ -179,14 +187,20 @@ export const useMeetingsStore = create<MeetingsStoreState>((set, get) => ({
 
     set({ isFetchingCalendar: true, fetchMode: "calendar" });
     try {
-      const response = await getMeetings({ page: 1, limit: DEFAULT_MEETINGS_LIMIT });
+      const response = await getMeetings({
+        page: 1,
+        limit: DEFAULT_MEETINGS_LIMIT,
+      });
       if (!response.success || !response.data) {
         showApiErrorToast(response);
         return;
       }
       set({
-        calendarMeetings: mapMeetingsApiToListItems(response.data, getCampaignNameByIdMap()),
-        calendarHydrated: true
+        calendarMeetings: mapMeetingsApiToListItems(
+          response.data,
+          getCampaignNameByIdMap(),
+        ),
+        calendarHydrated: true,
       });
     } catch (error) {
       showApiErrorToast(error);
@@ -199,13 +213,17 @@ export const useMeetingsStore = create<MeetingsStoreState>((set, get) => ({
     set({
       filters: draftToStoreFilters(draft),
       page: 1,
-      listHydrated: false
+      listHydrated: false,
     });
     await get().fetchMeetings({ page: 1, force: true });
   },
 
   invalidateCache: () => {
-    set({ listHydrated: false, calendarHydrated: false, meetingStatsHydrated: false });
+    set({
+      listHydrated: false,
+      calendarHydrated: false,
+      meetingStatsHydrated: false,
+    });
   },
 
   refetchCurrent: async () => {
@@ -227,11 +245,14 @@ export const useMeetingsStore = create<MeetingsStoreState>((set, get) => ({
         return null;
       }
       const meeting = mapMeetingApiToListItem(response.data.meeting, {
-        campaignName: options?.campaignName
+        campaignName: options?.campaignName,
       });
       showApiSuccessToast(response.message || "Meeting created successfully.");
       get().invalidateCache();
-      await Promise.all([get().refetchCurrent(), get().fetchMeetingStats({ force: true })]);
+      await Promise.all([
+        get().refetchCurrent(),
+        get().fetchMeetingStats({ force: true }),
+      ]);
       return meeting;
     } catch (error) {
       showApiErrorToast(error);
@@ -250,7 +271,7 @@ export const useMeetingsStore = create<MeetingsStoreState>((set, get) => ({
         return null;
       }
       const meeting = mapMeetingApiToListItem(response.data.meeting, {
-        campaignName: options?.campaignName
+        campaignName: options?.campaignName,
       });
       showApiSuccessToast(response.message || "Meeting updated successfully.");
       set(replaceMeetingInLists(meeting));
@@ -272,9 +293,14 @@ export const useMeetingsStore = create<MeetingsStoreState>((set, get) => ({
         return null;
       }
       const meeting = mapMeetingApiToListItem(response.data.meeting, {
-        campaignName: getCampaignNameByIdMap().get(response.data.meeting.campaignId ?? "") ?? undefined
+        campaignName:
+          getCampaignNameByIdMap().get(
+            response.data.meeting.campaignId ?? "",
+          ) ?? undefined,
       });
-      showApiSuccessToast(response.message || "Meeting cancelled successfully.");
+      showApiSuccessToast(
+        response.message || "Meeting cancelled successfully.",
+      );
       set(replaceMeetingInLists(meeting));
       void get().fetchMeetingStats({ force: true });
       return meeting;
@@ -284,5 +310,5 @@ export const useMeetingsStore = create<MeetingsStoreState>((set, get) => ({
     } finally {
       set({ isCancelling: false });
     }
-  }
+  },
 }));

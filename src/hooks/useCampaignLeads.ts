@@ -1,3 +1,4 @@
+import { getSendOutcome } from "@/lib/campaignSendOutcome";
 import { useCallback, useEffect, useState } from "react";
 import { useCampaignStore } from "@/store/campaign/campaignStore";
 import { sendCampaignLeadEmails } from "@/services/campaign/campaignServices";
@@ -10,24 +11,56 @@ import type {
 } from "@/types";
 
 export function useCampaignLeads(campaignId: string) {
-  const [sendingEmailLeadId, setSendingEmailLeadId] = useState<string | null>(null);
+  const [sendingEmailLeadId, setSendingEmailLeadId] = useState<string | null>(
+    null,
+  );
   const campaignLeads = useCampaignStore((state) => state.campaignLeads);
-  const campaignLeadsTotal = useCampaignStore((state) => state.campaignLeadsTotal);
-  const campaignLeadsPage = useCampaignStore((state) => state.campaignLeadsPage);
-  const campaignLeadsLimit = useCampaignStore((state) => state.campaignLeadsLimit);
-  const isFetchingCampaignLeads = useCampaignStore((state) => state.isFetchingCampaignLeads);
-  const isAddingCampaignLead = useCampaignStore((state) => state.isAddingCampaignLead);
-  const isBulkAddingCampaignLeads = useCampaignStore((state) => state.isBulkAddingCampaignLeads);
-  const bulkAddCampaignLeads = useCampaignStore((state) => state.bulkAddCampaignLeads);
-  const fetchCampaignById = useCampaignStore((state) => state.fetchCampaignById);
-  const isUpdatingCampaignLead = useCampaignStore((state) => state.isUpdatingCampaignLead);
-  const isDeletingCampaignLead = useCampaignStore((state) => state.isDeletingCampaignLead);
-  const fetchCampaignLeads = useCampaignStore((state) => state.fetchCampaignLeads);
+  const campaignLeadsTotal = useCampaignStore(
+    (state) => state.campaignLeadsTotal,
+  );
+  const campaignLeadsPage = useCampaignStore(
+    (state) => state.campaignLeadsPage,
+  );
+  const campaignLeadsLimit = useCampaignStore(
+    (state) => state.campaignLeadsLimit,
+  );
+  const isFetchingCampaignLeads = useCampaignStore(
+    (state) => state.isFetchingCampaignLeads,
+  );
+  const isAddingCampaignLead = useCampaignStore(
+    (state) => state.isAddingCampaignLead,
+  );
+  const isBulkAddingCampaignLeads = useCampaignStore(
+    (state) => state.isBulkAddingCampaignLeads,
+  );
+  const bulkAddCampaignLeads = useCampaignStore(
+    (state) => state.bulkAddCampaignLeads,
+  );
+  const fetchCampaignById = useCampaignStore(
+    (state) => state.fetchCampaignById,
+  );
+  const isUpdatingCampaignLead = useCampaignStore(
+    (state) => state.isUpdatingCampaignLead,
+  );
+  const isDeletingCampaignLead = useCampaignStore(
+    (state) => state.isDeletingCampaignLead,
+  );
+  const fetchCampaignLeads = useCampaignStore(
+    (state) => state.fetchCampaignLeads,
+  );
   const addCampaignLead = useCampaignStore((state) => state.addCampaignLead);
-  const updateCampaignLead = useCampaignStore((state) => state.updateCampaignLead);
-  const deleteCampaignLead = useCampaignStore((state) => state.deleteCampaignLead);
-  const clearCampaignLeads = useCampaignStore((state) => state.clearCampaignLeads);
-  const setCampaignLeadsPage = useCampaignStore((state) => state.setCampaignLeadsPage);
+  const updateCampaignLead = useCampaignStore(
+    (state) => state.updateCampaignLead,
+  );
+  const deleteCampaignLead = useCampaignStore(
+    (state) => state.deleteCampaignLead,
+  );
+  const clearCampaignLeads = useCampaignStore(
+    (state) => state.clearCampaignLeads,
+  );
+  const setCampaignLeadsPage = useCampaignStore(
+    (state) => state.setCampaignLeadsPage,
+  );
   const campaignLeadsStatusFilter = useCampaignStore(
     (state) => state.campaignLeadsStatusFilter,
   );
@@ -81,7 +114,7 @@ export function useCampaignLeads(campaignId: string) {
     campaignLeadsTotal,
     isFetchingCampaignLeads,
     setCampaignLeadsPage,
-    totalPages
+    totalPages,
   ]);
 
   const handlePageChange = useCallback(
@@ -115,18 +148,27 @@ export function useCampaignLeads(campaignId: string) {
       try {
         await addCampaignLead(campaignId, {
           lead_data_id: trimmedLeadDataId,
-          mail_template: trimmedMailTemplate
+          mail_template: trimmedMailTemplate,
         });
         showApiSuccessToast("Lead added to campaign.");
         setCampaignLeadsPage(1);
-        await fetchCampaignLeads(campaignId, { page: 1, limit: campaignLeadsLimit });
+        await fetchCampaignLeads(campaignId, {
+          page: 1,
+          limit: campaignLeadsLimit,
+        });
         return true;
       } catch (error) {
         showApiErrorToast(error);
         return false;
       }
     },
-    [addCampaignLead, campaignId, campaignLeadsLimit, fetchCampaignLeads, setCampaignLeadsPage]
+    [
+      addCampaignLead,
+      campaignId,
+      campaignLeadsLimit,
+      fetchCampaignLeads,
+      setCampaignLeadsPage,
+    ],
   );
 
   const saveCampaignLead = useCallback(
@@ -140,7 +182,7 @@ export function useCampaignLeads(campaignId: string) {
         return false;
       }
     },
-    [campaignId, updateCampaignLead]
+    [campaignId, updateCampaignLead],
   );
 
   const bulkAssignLeads = useCallback(
@@ -152,11 +194,14 @@ export function useCampaignLeads(campaignId: string) {
 
       try {
         const message = await bulkAddCampaignLeads(campaignId, {
-          leads: leadDataIds.map((lead_data_id) => ({ lead_data_id }))
+          leads: leadDataIds.map((lead_data_id) => ({ lead_data_id })),
         });
         showApiSuccessToast(message);
         setCampaignLeadsPage(1);
-        await fetchCampaignLeads(campaignId, { page: 1, limit: campaignLeadsLimit });
+        await fetchCampaignLeads(campaignId, {
+          page: 1,
+          limit: campaignLeadsLimit,
+        });
         void fetchCampaignById(campaignId);
         return true;
       } catch (error) {
@@ -170,8 +215,8 @@ export function useCampaignLeads(campaignId: string) {
       campaignLeadsLimit,
       fetchCampaignById,
       fetchCampaignLeads,
-      setCampaignLeadsPage
-    ]
+      setCampaignLeadsPage,
+    ],
   );
 
   const removeCampaignLead = useCallback(
@@ -185,7 +230,7 @@ export function useCampaignLeads(campaignId: string) {
         return false;
       }
     },
-    [campaignId, deleteCampaignLead]
+    [campaignId, deleteCampaignLead],
   );
 
   const sendCampaignLeadEmail = useCallback(
@@ -195,21 +240,23 @@ export function useCampaignLeads(campaignId: string) {
       setSendingEmailLeadId(campaignLeadId);
       try {
         const response = await sendCampaignLeadEmails(campaignId, {
-          campaign_lead_id: campaignLeadId
+          campaign_lead_id: campaignLeadId,
         });
         if (!response.success) {
           showApiErrorToast(response);
           return false;
         }
 
-        showApiSuccessToast(response.message || "Email sent successfully.");
+        const outcome = getSendOutcome(response);
+        if (outcome.sent) showApiSuccessToast(outcome.message);
+        else showApiErrorToast(outcome.message);
         await fetchCampaignLeads(campaignId, {
           page: campaignLeadsPage,
           limit: campaignLeadsLimit,
-          status: campaignLeadsStatusFilter
+          status: campaignLeadsStatusFilter,
         });
         void fetchCampaignById(campaignId);
-        return true;
+        return outcome.sent;
       } catch (error) {
         showApiErrorToast(error);
         return false;
@@ -224,8 +271,8 @@ export function useCampaignLeads(campaignId: string) {
       campaignLeadsStatusFilter,
       fetchCampaignById,
       fetchCampaignLeads,
-      sendingEmailLeadId
-    ]
+      sendingEmailLeadId,
+    ],
   );
 
   return {
@@ -246,6 +293,6 @@ export function useCampaignLeads(campaignId: string) {
     saveCampaignLead,
     removeCampaignLead,
     sendCampaignLeadEmail,
-    sendingEmailLeadId
+    sendingEmailLeadId,
   };
 }
