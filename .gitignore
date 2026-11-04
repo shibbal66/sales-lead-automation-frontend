@@ -16,3 +16,14 @@ dist
 .Extras
 .claude
 .vercel
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test output and caches
+coverage/
+.vite/
+.cache/
+.eslintcache
+*.tsbuildinfo
