@@ -1,3 +1,4 @@
+import { LinkedHelperPanel } from "@/components/campaigns/linked-helper-panel";
 import { useCampaignRun } from "@/hooks/useCampaignRun";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -619,6 +620,8 @@ export function CampaignDetail({
           </Card>
         </div>
       </div>
+
+      <LinkedHelperPanel campaignId={campaign.id} />
 
       <CampaignLeadsSection
         campaignId={campaign.id}

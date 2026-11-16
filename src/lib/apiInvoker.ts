@@ -5,6 +5,7 @@ import type { AuthAwareAxiosRequestConfig } from "./authTokenErrors";
 
 export type ApiInvokerOptions = {
   skipAuthRefresh?: boolean;
+  timeoutMs?: number;
 };
 
 async function apiInvoker<T>(
@@ -16,6 +17,7 @@ async function apiInvoker<T>(
 ): Promise<T> {
   const generation = getSessionGeneration();
   const config: AuthAwareAxiosRequestConfig = { url, method, data, params };
+  if (options?.timeoutMs !== undefined) config.timeout = options.timeoutMs;
   if (options?.skipAuthRefresh) {
     config._skipAuthRefresh = true;
   }
