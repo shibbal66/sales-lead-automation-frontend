@@ -34,6 +34,7 @@ describe("refreshSession", () => {
 
     expect(accessToken).toBe("new-access");
     expect(postMock).toHaveBeenCalledOnce();
+    expect(postMock.mock.calls[0][2]).toEqual({ timeout: 15000, withCredentials: true });
     const { getAuthToken, getRefreshToken } =
       await import("@/utils/authStorage");
     expect(getAuthToken()).toBe("new-access");

@@ -169,3 +169,23 @@ it("refreshes protected requests when TOKEN_EXPIRED arrives in an HTTP 200 body"
   expect(refreshSessionMock).toHaveBeenCalledOnce();
   expect(adapter).toHaveBeenCalledTimes(2);
 });
+
+it("redirects even if push cleanup never completes", async () => {
+  vi.resetModules();
+  vi.clearAllMocks();
+  vi.stubGlobal("location", { href: "" });
+  getAuthTokenMock.mockReturnValue("expired-access");
+  getRefreshTokenMock.mockReturnValue("expired-refresh");
+  refreshSessionMock.mockRejectedValue(new Error("Refresh token has expired"));
+  unregisterFcmPushTokenMock.mockImplementation(() => new Promise(() => {}));
+  const { default: client } = await import("@/lib/axiosInstance");
+  client.defaults.adapter = async (config) => {
+    throw new AxiosError("Expired", "ERR_BAD_REQUEST", config, undefined, {
+      config, status: 401, statusText: "Unauthorized", headers: {},
+      data: { code: "TOKEN_EXPIRED" },
+    });
+  };
+  await expect(client.get("/user/me")).rejects.toThrow("Refresh token has expired");
+  expect(clearAuthStorageMock).toHaveBeenCalledOnce();
+  expect(window.location.href).toBe("/login");
+});

@@ -282,6 +282,12 @@ export const useAuthStore = create<AuthState>((set, get) => {
       try {
         const response = await uploadUserAvatar(file);
         if (!response.success || !response.data?.user) {
+          const current = get().user;
+          if (current) {
+            const user = { ...current, avatarUrl: previousAvatarUrl };
+            setStoredUser(user);
+            set({ user });
+          }
           showApiErrorToast(response);
           return false;
         }

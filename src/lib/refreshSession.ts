@@ -18,6 +18,7 @@ export async function refreshSession(): Promise<string> {
   const { data: body } = await axios.post<RefreshTokenResponse>(
     `${import.meta.env.VITE_API_BASE_URL}${END_POINT.auth.refresh}`,
     { refreshToken },
+    { timeout: 15000, withCredentials: true },
   );
 
   if (!body?.success || !body.data?.accessToken || !body.data?.refreshToken) {

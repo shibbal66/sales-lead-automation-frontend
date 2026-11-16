@@ -1,3 +1,4 @@
+import { getSessionGeneration } from "@/lib/sessionStores";
 import { createSessionStore as create } from "@/lib/sessionStores";
 import { getMeetingStats } from "@/services/dashboard/dashboardServices";
 import {
@@ -27,6 +28,8 @@ import type {
   UpdateMeetingRequest,
 } from "@/types/meeting";
 import type { MeetingStatsData } from "@/types/meetingStats";
+
+let latestListRequest = 0;
 
 type MeetingsFetchMode = "list" | "calendar";
 
@@ -148,6 +151,7 @@ export const useMeetingsStore = create<MeetingsStoreState>((set, get) => ({
       return;
     }
 
+    const request = ++latestListRequest;
     const { filters } = get();
     set({ isFetching: true, fetchMode: "list", page });
     try {
@@ -160,6 +164,7 @@ export const useMeetingsStore = create<MeetingsStoreState>((set, get) => ({
         showApiErrorToast(response);
         return;
       }
+      if (request !== latestListRequest) return;
       const meetings = mapMeetingsApiToListItems(
         response.data,
         getCampaignNameByIdMap(),
@@ -175,7 +180,7 @@ export const useMeetingsStore = create<MeetingsStoreState>((set, get) => ({
     } catch (error) {
       showApiErrorToast(error);
     } finally {
-      set({ isFetching: false });
+      if (request === latestListRequest) set({ isFetching: false });
     }
   },
 
@@ -185,23 +190,25 @@ export const useMeetingsStore = create<MeetingsStoreState>((set, get) => ({
       return;
     }
 
+    const generation = getSessionGeneration();
     set({ isFetchingCalendar: true, fetchMode: "calendar" });
     try {
-      const response = await getMeetings({
-        page: 1,
-        limit: DEFAULT_MEETINGS_LIMIT,
-      });
-      if (!response.success || !response.data) {
-        showApiErrorToast(response);
-        return;
-      }
-      set({
-        calendarMeetings: mapMeetingsApiToListItems(
-          response.data,
-          getCampaignNameByIdMap(),
-        ),
-        calendarHydrated: true,
-      });
+      // The calendar supports month navigation locally, so load every API page.
+      const meetings: Meeting[] = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const response = await getMeetings({ page, limit: DEFAULT_MEETINGS_LIMIT });
+        if (!response.success || !response.data) {
+          showApiErrorToast(response);
+          return;
+        }
+        if (generation !== getSessionGeneration()) return;
+        meetings.push(...mapMeetingsApiToListItems(response.data, getCampaignNameByIdMap()));
+        totalPages = response.pagination?.totalPages ?? 1;
+        page++;
+      } while (page <= totalPages);
+      set({ calendarMeetings: meetings, calendarHydrated: true });
     } catch (error) {
       showApiErrorToast(error);
     } finally {

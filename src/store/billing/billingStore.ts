@@ -187,7 +187,11 @@ export const useBillingStore = create<BillingStoreState>((set, get) => ({
           showApiErrorToast(paymentMethodsResponse);
         }
 
-        set({ billingDataHydrated: true });
+        set({ billingDataHydrated: Boolean(
+          plansResponse.success && plansResponse.data?.plans &&
+          paymentMethodsResponse.success && paymentMethodsResponse.data?.paymentMethods &&
+          get().subscriptionHydrated
+        ) });
       } catch (error) {
         showApiErrorToast(error);
       } finally {

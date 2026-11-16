@@ -41,6 +41,7 @@ export function createPeriodQuerySliceHandlers<TData>(
     query: ReturnType<typeof buildAnalyticsPeriodQuery>,
   ) => Promise<ApiResult<TData>>,
 ) {
+  let latestRequest = 0;
   const fetch = async (options: { force?: boolean } = {}) => {
     const state = get();
     const { period, customFrom, customTo, queryKey, hydrated } = state;
@@ -61,10 +62,12 @@ export function createPeriodQuerySliceHandlers<TData>(
       return;
     }
 
+    const request = ++latestRequest;
     set({ [keys.isFetching]: true });
     try {
       const query = buildAnalyticsPeriodQuery(period, customFrom, customTo);
       const response = await fetcher(query);
+      if (request !== latestRequest) return;
       if (!response.success || !response.data) {
         showApiErrorToast(response);
         return;
@@ -75,9 +78,9 @@ export function createPeriodQuerySliceHandlers<TData>(
         [keys.queryKey]: nextQueryKey,
       });
     } catch (error) {
-      showApiErrorToast(error);
+      if (request === latestRequest) showApiErrorToast(error);
     } finally {
-      set({ [keys.isFetching]: false });
+      if (request === latestRequest) set({ [keys.isFetching]: false });
     }
   };
 

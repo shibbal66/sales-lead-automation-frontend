@@ -67,10 +67,10 @@ const handleRefreshFailure = async (refreshError: unknown) => {
   processQueue(refreshError, null);
 
   try {
-    const { unregisterFcmPushToken } = await import("@/services/fcm/fcmPush");
-    await unregisterFcmPushToken({ skipAuthRefresh: true }).catch(
-      () => undefined,
-    );
+    // Push cleanup must never delay clearing an expired session or navigation.
+    void import("@/services/fcm/fcmPush").then(({ unregisterFcmPushToken }) =>
+      unregisterFcmPushToken({ skipAuthRefresh: true }),
+    ).catch(() => undefined);
     clearAuthStorage();
     setPendingAuthError(getApiErrorMessage(refreshError));
     window.location.href = LOGIN_PATH;
@@ -126,6 +126,13 @@ axiosInstance.interceptors.response.use(
       originalRequest._sessionGeneration !== getSessionGeneration()
     )
       return Promise.reject(new CanceledError("Session changed"));
+
+    if (originalRequest && !originalRequest._skipAuthRefresh &&
+        !isAuthEndpoint(originalRequest.url) &&
+        (error.response?.data as { code?: string })?.code === "INVALID_ACCESS_TOKEN") {
+      await handleRefreshFailure(error);
+      return Promise.reject(error);
+    }
 
     if (originalRequest && shouldRefreshAccessToken(error, originalRequest)) {
       if (originalRequest._retry) {

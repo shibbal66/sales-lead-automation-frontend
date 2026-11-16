@@ -14,6 +14,9 @@ function leadFromByIdData(
   return data as LeadApiModel;
 }
 
+let listRequest = 0;
+let detailRequest = 0;
+
 interface LeadStoreState {
   leads: LeadApiModel[];
   selectedLead: LeadApiModel | null;
@@ -40,6 +43,7 @@ export const useLeadStore = create<LeadStoreState>((set, get) => ({
   setPage: (page) => set({ page }),
 
   fetchLeads: async (query = {}) => {
+    const request = ++listRequest;
     const { page: currentPage, limit: currentLimit } = get();
     const page = query.page ?? currentPage;
     const limit = query.limit ?? currentLimit;
@@ -50,6 +54,7 @@ export const useLeadStore = create<LeadStoreState>((set, get) => ({
         page,
         limit,
       });
+      if (request !== listRequest) return;
       if (!response.success) {
         showApiErrorToast(response);
         return;
@@ -65,12 +70,15 @@ export const useLeadStore = create<LeadStoreState>((set, get) => ({
         limit: parsed.limit,
         total: parsed.total,
       });
+    } catch (error) {
+      if (request === listRequest) showApiErrorToast(error);
     } finally {
-      set({ isFetching: false });
+      if (request === listRequest) set({ isFetching: false });
     }
   },
 
   fetchLeadById: async (leadId) => {
+    const request = ++detailRequest;
     set({ isFetchingDetail: true });
     try {
       const response = await getLeadByIdApi(leadId);
@@ -79,12 +87,12 @@ export const useLeadStore = create<LeadStoreState>((set, get) => ({
         showApiErrorToast(response);
         return Promise.reject(response);
       }
-      set({ selectedLead: lead });
+      if (request === detailRequest) set({ selectedLead: lead });
       return lead;
     } finally {
-      set({ isFetchingDetail: false });
+      if (request === detailRequest) set({ isFetchingDetail: false });
     }
   },
 
-  clearSelectedLead: () => set({ selectedLead: null }),
+  clearSelectedLead: () => { ++detailRequest; set({ selectedLead: null, isFetchingDetail: false }); },
 }));
