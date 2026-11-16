@@ -23,6 +23,7 @@ import type { CalendlyLinkStatusData } from "@/types";
 export function CalendlyLinkCard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
+  const [statusError, setStatusError] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [status, setStatus] = useState<CalendlyLinkStatusData>(EMPTY_CALENDLY_LINK_STATUS);
@@ -31,13 +32,15 @@ export function CalendlyLinkCard() {
 
   const loadStatus = useCallback(async () => {
     setLoading(true);
+    setStatusError(false);
     try {
       const response = await getCalendlyLinkStatus();
+      if (!response.success || !response.data) throw new Error(response.message || "Could not load Calendly status.");
       const parsed = parseCalendlyLinkStatus(response);
       setStatus(parsed);
       setDetail(formatCalendlyLinkDetail(parsed, response.message));
     } catch (error) {
-      setStatus(EMPTY_CALENDLY_LINK_STATUS);
+      setStatusError(true);
       setDetail("Could not load Calendly link status.");
       showApiErrorToast(error);
     } finally {
@@ -83,16 +86,17 @@ export function CalendlyLinkCard() {
     <Card className="p-6 shadow-card">
       <h3 className="font-display text-lg font-bold">Calendly account</h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        Link Calendly to sync scheduling and meeting webhooks.
+        Optional: connect a Calendly account for booking links and scheduling webhooks. Google Calendar access is managed separately in the Google card above.
       </p>
       <div className="mt-4 space-y-4 rounded-xl border border-border bg-surface/40 p-4">
         <div className="min-w-0">
-          <p className="font-semibold">{status.connected ? "Linked" : "Not linked"}</p>
+          <p className="font-semibold">{loading ? "Checking connection…" : statusError ? "Connection status unavailable" : status.connected ? "Linked" : "Calendly not connected"}</p>
           <p className="text-xs text-muted-foreground">
             {loading ? <Skeleton className="mt-1 h-3 w-56 max-w-full" /> : detail}
           </p>
         </div>
-        {!loading && !status.connected ? (
+        {!loading && statusError ? <Button variant="outline" onClick={() => void loadStatus()}>Retry status check</Button> : null}
+        {!loading && !statusError && !status.connected ? (
           <Button
             type="button"
             className="w-full"
@@ -103,7 +107,7 @@ export function CalendlyLinkCard() {
             {connecting ? "Redirecting…" : "Connect Calendly"}
           </Button>
         ) : null}
-        {!loading && status.connected ? (
+        {!loading && !statusError && status.connected ? (
           <Button
             type="button"
             variant="outline"
