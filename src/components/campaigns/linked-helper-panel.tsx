@@ -1,3 +1,4 @@
+import { AxiosError } from "axios";
 import { useEffect, useRef, useState } from "react";
 import { Linkedin, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -125,7 +126,9 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
   const claimed = new Set([
     ...attempted,
     ...history.flatMap((row) =>
-      row.campaign_lead_id ? [row.campaign_lead_id] : [],
+      row.campaign_lead_id && row.status !== "rejected"
+        ? [row.campaign_lead_id]
+        : [],
     ),
   ]);
   const chosen = leads.filter(
@@ -151,7 +154,9 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
       if (!mounted.current) return;
       setConfig(next);
       setWebhook("");
-      setNotice("Linked Helper webhook saved.");
+      setNotice(
+        "Linked Helper webhook saved. Workflow connectivity has not been verified.",
+      );
     } catch {
       if (mounted.current)
         setError(
@@ -172,6 +177,7 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
     setResults([]);
     const inputs = chosen.map((lead) => ({
       campaign_lead_id: lead.id,
+      retry_rejected: true,
       ...(messages[lead.id]?.trim()
         ? { message: messages[lead.id].trim() }
         : {}),
@@ -184,14 +190,41 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
       const response = await enrollLinkedHelperLeads(campaignId, inputs);
       if (!mounted.current) return;
       setResults(response.results);
+      const retryable = new Set(
+        response.results
+          .filter(
+            (result) =>
+              result.status === "invalid" || result.status === "rejected",
+          )
+          .map((result) => result.campaign_lead_id),
+      );
+      setAttempted(
+        (prev) => new Set([...prev].filter((id) => !retryable.has(id))),
+      );
       setSelected({});
-      setMessages({});
       setNotice(
         "Enrollment request finished. Review each result below. Message delivery is tracked in Linked Helper.",
       );
-    } catch {
+    } catch (err) {
       if (mounted.current) {
         setSelected({});
+        // These backend statuses occur before claims or external requests.
+        if (
+          err instanceof AxiosError &&
+          [400, 404, 409, 422].includes(err.response?.status ?? 0)
+        ) {
+          setAttempted(
+            (prev) =>
+              new Set(
+                [...prev].filter(
+                  (id) =>
+                    !inputs.some((input) => input.campaign_lead_id === id),
+                ),
+              ),
+          );
+          setError(getApiErrorMessage(err));
+          return;
+        }
         setError(
           "Enrollment could not be confirmed. Some leads may already be enrolled. Check enrollment history and Linked Helper before trying again.",
         );
@@ -237,7 +270,7 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
           {loading
             ? "Loading Linked Helper…"
             : config?.configured
-              ? "Webhook configured"
+              ? "Webhook saved · workflow unverified"
               : config
                 ? "Webhook not configured"
                 : "Configuration unavailable"}
@@ -287,7 +320,9 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
           <h4 className="font-semibold">Choose leads to enroll</h4>
           <p className="text-sm text-muted-foreground">
             Select up to 10 assigned leads on this page. Each needs a LinkedIn
-            profile URL. Leave a message blank to use the workflow’s template.
+            profile URL. Invalid profiles are skipped individually. Rejected
+            enrollments can be selected again after corrections. Leave a message
+            blank to use the workflow’s template.
           </p>
         </div>
         {!loading && !leads.length && (
@@ -402,6 +437,11 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
             <p key={`${result.campaign_lead_id}-${index}`} className="text-sm">
               {displayLead(result.campaign_lead_id)}:{" "}
               <strong>{enrollmentLabels[result.status]}</strong>
+              {result.message && (
+                <span className="block text-muted-foreground">
+                  {result.message}
+                </span>
+              )}
             </p>
           ))}
         </section>

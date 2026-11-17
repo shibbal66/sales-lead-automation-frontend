@@ -8,7 +8,7 @@ Open **Campaigns → a campaign → LinkedIn outreach → Open Linked Helper**.
 4. Optionally write a separate message for each selected lead. For these messages, configure the `cs_message` custom variable in the Linked Helper message action. Empty messages use its existing template.
 5. Click **Enroll N leads**, then review each result and enrollment history. Invitation/message timing and follow-ups run in Linked Helper, separately from Gmail outreach.
 
-Acceptance means the enrollment request received a successful HTTP response; it does not confirm that a LinkedIn message was delivered. Pending or uncertain enrollments require checking Linked Helper before any retry. This UI does not automatically retry enrollment or reset claims. A failed request may have enrolled some leads, so attempted leads are disabled in the current panel session and history is refreshed. Backend uniqueness constraints remain the authoritative duplicate protection.
+Acceptance means the enrollment request received a successful HTTP response; it does not confirm that a LinkedIn message was delivered. Pending or uncertain enrollments require checking Linked Helper before any retry. This UI never automatically retries enrollment. Rejected enrollments can be selected again after correcting configuration; clicking Enroll explicitly requests a retry, and the backend atomically reclaims rejected records only. Accepted, uncertain, and pending records remain protected. A failed request may have enrolled some leads, so uncertain attempted leads are disabled in the current panel session and history is refreshed. Invalid profiles return individual results, leaving other valid leads free to enroll; invalid and definitely rejected results are released for correction and retry. Known preflight validation errors also release the selection. Message drafts are retained for corrections. Backend uniqueness constraints remain the authoritative duplicate protection.
 
 ## Backend prerequisites
 
@@ -29,3 +29,5 @@ Delivery and reply callbacks are not yet implemented in the backend. No frontend
 ## Validation
 
 Coverage includes lazy loading, configuration gating, masked secret handling, webhook validation, per-lead messages, empty-message fallback, API paths and envelopes, history pagination, uncertain failures without automatic retries, duplicate suppression, and campaign/account changes including late responses.
+
+Settings shows the saved campaign webhook count through `GET /campaigns/linkedin-status`, with refresh and unavailable states. Both Settings and the campaign panel explicitly label the live workflow as unverified. Saving a webhook checks URL format and stores it securely; it does not test an account or send a probe lead. Deploy the updated backend before this frontend. No additional database migration is required for these fixes beyond the original Linked Helper tables.

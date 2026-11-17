@@ -40,7 +40,7 @@ function open() {
   return view;
 }
 async function ready() {
-  await screen.findByText("Webhook configured");
+  await screen.findByText("Webhook saved · workflow unverified");
 }
 beforeEach(() => {
   vi.resetAllMocks();
@@ -81,7 +81,9 @@ it("saves a masked webhook and clears the secret afterward", async () => {
     target: { value: "https://hooks.linkedhelper.com/secret" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Save webhook" }));
-  await screen.findByText("Linked Helper webhook saved.");
+  await screen.findByText(
+    "Linked Helper webhook saved. Workflow connectivity has not been verified.",
+  );
   expect(mocks.save).toHaveBeenCalledWith(
     "campaign-a",
     "https://hooks.linkedhelper.com/secret",
@@ -110,7 +112,7 @@ it("submits selected leads and personal messages without claiming message delive
   fireEvent.click(screen.getByRole("button", { name: "Enroll 1 lead" }));
   await screen.findByRole("region", { name: "Latest enrollment results" });
   expect(mocks.enroll).toHaveBeenCalledExactlyOnceWith("campaign-a", [
-    { campaign_lead_id: "lead-1", message: "Hello Jane" },
+    { campaign_lead_id: "lead-1", retry_rejected: true, message: "Hello Jane" },
   ]);
   expect(
     within(
@@ -131,7 +133,7 @@ it("omits blank messages to use the vendor workflow template", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Enroll 1 lead" }));
   await waitFor(() =>
     expect(mocks.enroll).toHaveBeenCalledWith("campaign-a", [
-      { campaign_lead_id: "lead-1" },
+      { campaign_lead_id: "lead-1", retry_rejected: true },
     ]),
   );
 });
@@ -229,4 +231,80 @@ it("shows a load error and permits refreshing without enabling enrollment", asyn
   expect(screen.getByRole("button", { name: "Enroll 0 leads" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
   await ready();
+});
+it("releases invalid profiles and preserves their draft while other leads complete", async () => {
+  mocks.leads.mockResolvedValue({
+    success: true,
+    data: [lead, { id: "lead-2", lead_name: "John" }],
+    pagination: { total: 2 },
+  });
+  mocks.enroll.mockResolvedValue({
+    results: [
+      {
+        campaign_lead_id: "lead-1",
+        status: "invalid",
+        message: "Add a valid LinkedIn URL",
+      },
+      { campaign_lead_id: "lead-2", status: "accepted" },
+    ],
+  });
+  open();
+  await ready();
+  screen.getAllByRole("checkbox").forEach((box) => fireEvent.click(box));
+  fireEvent.change(screen.getByLabelText("Optional message for Jane Doe"), {
+    target: { value: "Keep draft" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Enroll 2 leads" }));
+  await screen.findByText("Invalid LinkedIn profile");
+  await waitFor(() =>
+    expect(screen.getAllByRole("checkbox")[0]).not.toBeDisabled(),
+  );
+  expect(screen.getAllByRole("checkbox")[1]).toBeDisabled();
+  fireEvent.click(screen.getAllByRole("checkbox")[0]);
+  expect(screen.getByLabelText("Optional message for Jane Doe")).toHaveValue(
+    "Keep draft",
+  );
+});
+it("allows user-requested retries of rejected enrollments without automatic resending", async () => {
+  mocks.history.mockResolvedValue({
+    enrollments: [
+      {
+        id: "e",
+        campaign_lead_id: "lead-1",
+        status: "rejected",
+        created_at: "2026-11-14T09:00:00Z",
+      },
+    ],
+    total: 1,
+  });
+  open();
+  await ready();
+  expect(screen.getByRole("checkbox")).not.toBeDisabled();
+  expect(mocks.enroll).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Enroll 1 lead" }));
+  await waitFor(() =>
+    expect(mocks.enroll).toHaveBeenCalledWith("campaign-a", [
+      { campaign_lead_id: "lead-1", retry_rejected: true },
+    ]),
+  );
+});
+it("releases definitely rejected preflight requests without marking them uncertain", async () => {
+  const { AxiosError } = await import("axios");
+  mocks.enroll.mockRejectedValue(
+    new AxiosError("Bad input", undefined, undefined, undefined, {
+      status: 422,
+      data: { message: "Invalid input" },
+      statusText: "",
+      headers: {},
+      config: {} as never,
+    }),
+  );
+  open();
+  await ready();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Enroll 1 lead" }));
+  await waitFor(() => expect(mocks.history).toHaveBeenCalledTimes(2));
+  expect(screen.getByRole("alert")).toHaveTextContent("Invalid input");
+  expect(screen.getByRole("checkbox")).not.toBeDisabled();
 });

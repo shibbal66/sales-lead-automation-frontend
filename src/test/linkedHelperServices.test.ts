@@ -3,6 +3,7 @@ const api = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/apiInvoker", () => ({ default: api }));
 import {
   getLinkedHelperConfiguration,
+  getLinkedHelperConnectionSummary,
   saveLinkedHelperConfiguration,
   enrollLinkedHelperLeads,
   getLinkedHelperEnrollments,
@@ -71,4 +72,16 @@ it("matches the backend webhook destination restrictions", () => {
   ]) {
     expect(validateLinkedHelperWebhook(value)).toBeTruthy();
   }
+});
+
+it("loads the Settings configuration count through the authenticated summary endpoint", async () => {
+  api.mockResolvedValue({
+    success: true,
+    data: { configured_campaigns: 2, workflow_status: "unverified" },
+  });
+  await expect(getLinkedHelperConnectionSummary()).resolves.toEqual({
+    configured_campaigns: 2,
+    workflow_status: "unverified",
+  });
+  expect(api).toHaveBeenCalledWith("/campaigns/linkedin-status", "GET");
 });
