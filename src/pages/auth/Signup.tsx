@@ -91,7 +91,7 @@ export default function Signup() {
       subheadline="Free to try. Connect Gmail, import leads, and launch your first campaign in minutes."
     >
       <h2 className="font-display text-2xl font-bold">Create your account</h2>
-      <p className="mt-1 text-sm text-muted-foreground">Join 4,000+ revenue teams using Rapid AI.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Join 4,000+ revenue teams using 4Esports Marketing.</p>
 
       <form
         noValidate

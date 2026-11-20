@@ -16,10 +16,10 @@ const messaging = firebase.messaging();
 
 // Handle background messages
 messaging.onBackgroundMessage((payload) => {
-  const notificationTitle = payload.notification?.title || "Rapid AI";
+  const notificationTitle = payload.notification?.title || "4Esports Marketing";
   const notificationOptions = {
     body: payload.notification?.body || "You have a new notification.",
-    icon: "/favicon.ico",
+    icon: "/4e-marketing.png",
     data: payload.data
   };
 

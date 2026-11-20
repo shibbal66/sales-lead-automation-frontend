@@ -2,7 +2,7 @@ Privacy Policy
 
 Last Updated: June 9, 2026
 
-RapidAI2X (“RapidAI2X,” “we,” “our,” or “us”) respects your privacy and is committed to protecting your personal information. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our website, software platform, applications, and related services.
+4Esports Marketing (“4Esports Marketing,” “we,” “our,” or “us”) respects your privacy and is committed to protecting your personal information. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our website, software platform, applications, and related services.
 
 Information We Collect
 
@@ -50,7 +50,7 @@ We use collected information to:
 
 Third-Party Services
 
-RapidAI2X may integrate with third-party providers including:
+4Esports Marketing may integrate with third-party providers including:
 
 * Google APIs
 * CRM platforms
@@ -94,11 +94,11 @@ To exercise these rights, contact us using the information below.
 
 Google API Services
 
-RapidAI2X’s use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including Limited Use requirements.
+4Esports Marketing’s use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including Limited Use requirements.
 
 Children’s Privacy
 
-RapidAI2X is not intended for individuals under the age of 18. We do not knowingly collect information from children.
+4Esports Marketing is not intended for individuals under the age of 18. We do not knowingly collect information from children.
 
 Changes to This Policy
 
@@ -106,17 +106,17 @@ We may update this Privacy Policy periodically. Continued use of the service aft
 
 Contact Us
 
-RapidAI2X
+4Esports Marketing
 
-Email: support@rapidai2x.com
+Email: games@eqaiesports.com
 
-Website: https://rapidai2x.com
+Website: https://marketing.4esports.network
 
 Terms and Conditions
 
 Last Updated: June 9, 2026
 
-Welcome to RapidAI2X. By accessing or using RapidAI2X’s website, software, platform, or services, you agree to be bound by these Terms and Conditions.
+Welcome to 4Esports Marketing. By accessing or using 4Esports Marketing’s website, software, platform, or services, you agree to be bound by these Terms and Conditions.
 
 Acceptance of Terms
 
@@ -124,7 +124,7 @@ By creating an account or using our services, you agree to these Terms and Condi
 
 Services
 
-RapidAI2X provides business intelligence, lead generation, contact enrichment, sales engagement, AI-powered outreach, and related software services.
+4Esports Marketing provides business intelligence, lead generation, contact enrichment, sales engagement, AI-powered outreach, and related software services.
 
 We reserve the right to modify, suspend, or discontinue any aspect of the services at any time.
 
@@ -150,7 +150,7 @@ Users agree not to:
 
 Data and Compliance
 
-Users are responsible for ensuring their use of RapidAI2X complies with applicable privacy, marketing, and anti-spam laws, including CAN-SPAM, GDPR, and other applicable regulations.
+Users are responsible for ensuring their use of 4Esports Marketing complies with applicable privacy, marketing, and anti-spam laws, including CAN-SPAM, GDPR, and other applicable regulations.
 
 Subscription and Billing
 
@@ -162,13 +162,13 @@ Fees are non-refundable except where required by law or expressly stated otherwi
 
 Intellectual Property
 
-All software, content, branding, trademarks, and technology associated with RapidAI2X remain the exclusive property of RapidAI2X.
+All software, content, branding, trademarks, and technology associated with 4Esports Marketing remain the exclusive property of 4Esports Marketing.
 
 No ownership rights are transferred to users.
 
 Disclaimer
 
-RapidAI2X provides information and tools on an “as-is” and “as-available” basis.
+4Esports Marketing provides information and tools on an “as-is” and “as-available” basis.
 
 We do not guarantee:
 
@@ -180,7 +180,7 @@ We do not guarantee:
 
 Limitation of Liability
 
-To the maximum extent permitted by law, RapidAI2X shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from use of the services.
+To the maximum extent permitted by law, 4Esports Marketing shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from use of the services.
 
 Our total liability shall not exceed the amount paid by the user during the twelve months preceding the claim.
 
@@ -198,8 +198,8 @@ We may update these Terms periodically. Continued use of the services constitute
 
 Contact Information
 
-RapidAI2X
+4Esports Marketing
 
-Email: support@rapidai2x.com
+Email: games@eqaiesports.com
 
-Website: https://rapidai2x.com
+Website: https://marketing.4esports.network

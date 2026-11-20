@@ -438,7 +438,7 @@ export function CampaignDetail({
               </h3>
               <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-brand-text">
                 <Sparkles className="mr-1 inline h-2.5 w-2.5" /> Powered by
-                Rapid AI
+                4Esports Marketing
               </span>
             </div>
             <Textarea

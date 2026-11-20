@@ -28,8 +28,8 @@ export function MarketingLayout({ children, isAuthenticated }: MarketingLayoutPr
             <a href="#how-it-works" className="transition-colors hover:text-foreground">
               How it works
             </a>
-            <a href="#why-rapid-ai" className="transition-colors hover:text-foreground">
-              Why Rapid AI
+            <a href="#why-4esports-marketing" className="transition-colors hover:text-foreground">
+              Why 4Esports Marketing
             </a>
           </nav>
           <div className="flex items-center gap-2">
@@ -67,7 +67,7 @@ export function MarketingLayout({ children, isAuthenticated }: MarketingLayoutPr
         <div className="container flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
           <Logo size="sm" />
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} RapidShips LLC · Sales outreach automation for modern revenue teams
+            © {new Date().getFullYear()} 4Esports Marketing · 4Esports LLC · Sales outreach automation for modern revenue teams
           </p>
           <div className="flex flex-col gap-3 sm:items-end">
             <LegalLinks className="text-sm" />

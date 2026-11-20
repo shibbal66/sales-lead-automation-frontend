@@ -13,7 +13,7 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
     if (typeof window === "undefined") return "light";
-    const stored = localStorage.getItem("rapidai-theme") as Theme | null;
+    const stored = (localStorage.getItem("4e-marketing-theme") ?? localStorage.getItem("rapidai-theme")) as Theme | null;
     if (stored) return stored;
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
@@ -21,7 +21,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", theme === "dark");
-    localStorage.setItem("rapidai-theme", theme);
+    localStorage.setItem("4e-marketing-theme", theme);
+    localStorage.removeItem("rapidai-theme");
   }, [theme]);
 
   const setTheme = (t: Theme) => setThemeState(t);

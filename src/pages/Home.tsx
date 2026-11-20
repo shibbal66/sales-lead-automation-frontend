@@ -71,7 +71,7 @@ const STEPS = [
   {
     step: "02",
     title: "Build a campaign",
-    description: "Set goals, target zones, tone, and mail training—Rapid AI drafts emails per lead."
+    description: "Set goals, target zones, tone, and mail training—4Esports Marketing drafts emails per lead."
   },
   {
     step: "03",
@@ -102,7 +102,7 @@ function HeroPreview() {
           <span className="h-2.5 w-2.5 rounded-full bg-destructive/80" />
           <span className="h-2.5 w-2.5 rounded-full bg-warning/80" />
           <span className="h-2.5 w-2.5 rounded-full bg-success/80" />
-          <span className="ml-2 text-xs font-medium text-muted-foreground">Rapid AI · Dashboard</span>
+          <span className="ml-2 text-xs font-medium text-muted-foreground">4Esports Marketing · Dashboard</span>
         </div>
       </div>
       <div className="relative grid gap-3 p-4 sm:grid-cols-3">
@@ -168,7 +168,7 @@ export default function Home() {
                 <span className="text-brand-text">while you sleep</span>
               </h1>
               <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-                Rapid AI writes, sends, and follows up on personalized outreach—so your team spends
+                4Esports Marketing writes, sends, and follows up on personalized outreach—so your team spends
                 less time in spreadsheets and more time on qualified conversations.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -241,7 +241,7 @@ export default function Home() {
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">How it works</h2>
             <p className="mt-4 text-muted-foreground">
-              Launch your first campaign in minutes—connect Gmail, import leads, and let Rapid AI handle
+              Launch your first campaign in minutes—connect Gmail, import leads, and let 4Esports Marketing handle
               the rest.
             </p>
           </div>
@@ -265,8 +265,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Why Rapid AI */}
-      <section id="why-rapid-ai" className="container scroll-mt-20 py-16 md:py-24">
+      {/* Why 4Esports Marketing */}
+      <section id="why-4esports-marketing" className="container scroll-mt-20 py-16 md:py-24">
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <div>
             <div className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-brand text-primary-foreground shadow-elevated">
@@ -276,7 +276,7 @@ export default function Home() {
               Built for revenue teams who need pipeline, not busywork
             </h2>
             <p className="mt-4 text-muted-foreground">
-              Rapid AI is a sales lead automation platform: manage prospects, run AI-assisted email
+              4Esports Marketing is a sales lead automation platform: manage prospects, run AI-assisted email
               campaigns, automate follow-ups, schedule meetings, and track performance—all with your
               brand voice and compliance in mind.
             </p>
@@ -296,7 +296,7 @@ export default function Home() {
               &ldquo;We cut research time and doubled meaningful replies in the first month.&rdquo;
             </p>
             <p className="mt-4 text-sm text-muted-foreground">
-              — Revenue teams using Rapid AI for outbound SaaS, services, and ABM motions
+              — Revenue teams using 4Esports Marketing for outbound SaaS, services, and ABM motions
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild>
@@ -325,7 +325,7 @@ export default function Home() {
                 Ready to automate your outbound?
               </h2>
               <p className="mx-auto mt-4 max-w-lg text-primary-foreground/90">
-                Join teams using Rapid AI to turn leads into conversations and conversations into
+                Join teams using 4Esports Marketing to turn leads into conversations and conversations into
                 booked meetings.
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">

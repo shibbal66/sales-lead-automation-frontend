@@ -56,7 +56,7 @@ function SidebarPanel({
   return (
     <>
       <div className={cn("flex h-16 shrink-0 items-center border-b border-sidebar-border", collapsed ? "justify-center px-2" : "px-4")}>
-        <Logo showWordmark={!collapsed} size={collapsed ? "sm" : "md"} />
+        <Logo compact showWordmark={!collapsed} size={collapsed ? "sm" : "md"} />
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto p-3 scrollbar-thin">

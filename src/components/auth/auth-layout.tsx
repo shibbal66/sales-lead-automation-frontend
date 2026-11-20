@@ -23,7 +23,7 @@ export function AuthLayout({
           <Link
             to="/"
             className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Rapid AI home"
+            aria-label="4Esports Marketing home"
           >
             <Logo size="lg" />
           </Link>
@@ -48,7 +48,7 @@ export function AuthLayout({
         </div>
         <div className="relative z-10 space-y-3 p-10 text-xs text-muted-foreground">
           <LegalLinks />
-          <p>© {new Date().getFullYear()} RapidShips LLC · New Jersey</p>
+          <p>© {new Date().getFullYear()} 4Esports Marketing · 4Esports LLC · New Jersey</p>
         </div>
       </div>
 
@@ -59,7 +59,7 @@ export function AuthLayout({
             <Link
               to="/"
               className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label="Rapid AI home"
+              aria-label="4Esports Marketing home"
             >
               <Logo size="md" />
             </Link>

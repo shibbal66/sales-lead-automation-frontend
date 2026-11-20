@@ -741,7 +741,7 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                       setSenderDisplayName(e.target.value),
                     )
                   }
-                  placeholder="e.g. Alex from Rapid AI"
+                  placeholder="e.g. Alex from 4Esports Marketing"
                 />
                 {errors.sender_display_name ? (
                   <p className="text-xs text-destructive">

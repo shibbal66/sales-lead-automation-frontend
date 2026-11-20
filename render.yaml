@@ -1,4 +1,4 @@
-# Render Blueprint for the Rapid AI frontend static site.
+# Render Blueprint for the 4Esports Marketing frontend static site.
 # If this service was created manually (not via Blueprint), also add the rewrite
 # rule in Dashboard → Static Site → Redirects/Rewrites (see README).
 services:

@@ -1,6 +1,6 @@
-# Rapid AI — Sales Lead Automation Frontend
+# 4Esports Marketing — Sales Lead Automation Frontend
 
-A modern B2B SaaS frontend for **Rapid AI**: manage leads, run AI-assisted outbound campaigns, automate follow-ups, schedule meetings, and track pipeline analytics. Built with Vite, React 18, TypeScript, Tailwind CSS, and shadcn/ui.
+A modern B2B SaaS frontend for **4Esports Marketing**: manage leads, run AI-assisted outbound campaigns, automate follow-ups, schedule meetings, and track pipeline analytics. Built with Vite, React 18, TypeScript, Tailwind CSS, and shadcn/ui.
 
 ![License](https://img.shields.io/badge/license-Private-blue)
 ![Vite](https://img.shields.io/badge/Vite-5.4-purple)
@@ -18,7 +18,7 @@ A modern B2B SaaS frontend for **Rapid AI**: manage leads, run AI-assisted outbo
 - **Notifications** — In-app notifications and Firebase Cloud Messaging (FCM) push registration.
 - **Billing** — Stripe-backed plans, subscription management, checkout/upgrade/downgrade, payment methods, and billing portal (Settings).
 - **Marketing home** — Public landing page at `/` for unauthenticated visitors.
-- **Design system** — Teal-forward Rapid AI theme (light/dark), Sora + DM Sans typography, responsive app shell with sidebar.
+- **Design system** — Teal-forward 4Esports Marketing theme (light/dark), Sora + DM Sans typography, responsive app shell with sidebar.
 
 ## Tech stack
 
@@ -40,7 +40,7 @@ A modern B2B SaaS frontend for **Rapid AI**: manage leads, run AI-assisted outbo
 
 - **Node.js** v20 or higher recommended
 - **npm** v10 or higher
-- A running **Rapid AI backend API** (see `VITE_API_BASE_URL`)
+- A running **4Esports Marketing backend API** (see `VITE_API_BASE_URL`)
 
 ### Installation
 
@@ -137,7 +137,7 @@ sales-lead-automation-frontend/
 │   ├── test/                        # Vitest unit tests
 │   ├── App.tsx                      # Routes and auth gate
 │   ├── main.tsx
-│   └── index.css                    # Rapid AI design tokens (HSL theme)
+│   └── index.css                    # 4Esports Marketing design tokens (HSL theme)
 ├── .env.example
 ├── components.json                  # shadcn/ui config
 ├── eslint.config.js
@@ -212,7 +212,7 @@ Set `VITE_API_BASE_URL` (and Firebase vars if using push) in Render **Environmen
 
 ## License
 
-Private property of RapidShips LLC.
+Private property of 4Esports LLC.
 
 ## Reliability rollout
 

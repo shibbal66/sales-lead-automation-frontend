@@ -76,16 +76,16 @@ export function DangerZoneSection({
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
             This will permanently delete your workspace, leads, campaigns, and history. Type{" "}
-            <span className="font-mono font-bold text-destructive">RAPIDAI</span> to confirm.
+            <span className="font-mono font-bold text-destructive">4E MARKETING</span> to confirm.
           </p>
-          <Input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="Type RAPIDAI" />
+          <Input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="Type 4E MARKETING" />
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setDeleteOpen(false)} disabled={accountDeleting}>
               Cancel
             </Button>
             <Button
               variant="destructive"
-              disabled={confirmText !== "RAPIDAI" || accountDeleting}
+              disabled={confirmText !== "4E MARKETING" || accountDeleting}
               onClick={async () => {
                 const ok = await onDeleteAccount();
                 if (ok) {
