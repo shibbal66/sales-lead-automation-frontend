@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Search, Bell, Sun, Moon, ChevronDown, Menu } from "lucide-react";
+import { Search, Bell, Sun, Moon, ChevronDown, Menu, HelpCircle } from "lucide-react";
+import { LEGAL_CONTACT_EMAIL } from "@/lib/legal/constants";
 import { useTheme } from "@/components/theme-provider";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -108,6 +109,13 @@ export function Topbar({ onMenuClick }: TopbarProps) {
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate("/settings?tab=billing")}>
               Billing
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <a href={`mailto:${LEGAL_CONTACT_EMAIL}?subject=4Esports%20Marketing%20support`}>
+                <HelpCircle className="h-4 w-4" />
+                Help &amp; support
+              </a>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem

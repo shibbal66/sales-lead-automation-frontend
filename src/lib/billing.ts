@@ -23,7 +23,8 @@ export function sortBillingPlans(plans: BillingPlan[]): BillingPlan[] {
 
 export function formatBillingPlanBillingLine(plan: Pick<BillingPlan, "priceCents" | "currency" | "billingInterval">): string {
   const intervalLabel = plan.billingInterval === "month" ? "monthly" : plan.billingInterval;
-  if (plan.priceCents === 0) return `Free · billed ${intervalLabel}`;
+  // A free plan is never billed — "billed monthly" reads as a charge to beginners.
+  if (plan.priceCents === 0) return "Free plan";
   return `${formatBillingPlanPrice(plan)}${formatBillingInterval(plan.billingInterval)} · billed ${intervalLabel}`;
 }
 

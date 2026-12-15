@@ -53,6 +53,14 @@ export function EditCampaignLeadDialog({
     setMailTemplate(lead.mail_template ?? "");
   }, [lead]);
 
+  // "Sent" is a system fact (an email actually went out). Setting it by hand
+  // corrupts the reports, so it can't be chosen manually — it stays selectable
+  // only for a lead that is already sent (so its recorded time can be corrected).
+  const isAlreadySent = normalizeCampaignLeadStatus(lead?.status ?? "pending") === "sent";
+  const selectableStatusOptions = CAMPAIGN_LEAD_STATUS_OPTIONS.filter(
+    (option) => option.value !== "sent" || isAlreadySent
+  );
+
   const handleSubmit = () => {
     const trimmedTemplate = mailTemplate.trim();
     if (!trimmedTemplate) {
@@ -87,13 +95,18 @@ export function EditCampaignLeadDialog({
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
               <SelectContent>
-                {CAMPAIGN_LEAD_STATUS_OPTIONS.map((option) => (
+                {selectableStatusOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            {!isAlreadySent ? (
+              <p className="text-xs text-muted-foreground">
+                &quot;Sent&quot; is set automatically once an email is actually sent.
+              </p>
+            ) : null}
           </div>
           {status === "sent" ? (
             <div className="space-y-1.5">

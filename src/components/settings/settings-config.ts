@@ -12,7 +12,7 @@ export const SETTINGS_SECTIONS = [
   { id: "profile", label: "Profile", icon: User },
   { id: "password", label: "Password", icon: KeyRound },
   { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "social", label: "Social Accounts", icon: Share2 },
+  { id: "social", label: "Connected accounts", icon: Share2 },
   { id: "billing", label: "Subscription & Billing", icon: CreditCard },
   { id: "danger", label: "Danger Zone", icon: AlertTriangle }
 ] as const;

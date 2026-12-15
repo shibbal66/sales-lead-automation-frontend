@@ -22,6 +22,7 @@ import { FollowUpsSkeleton } from "@/components/skeletons/campaigns/follow-ups-s
 import { useCampaignDetailForm } from "@/hooks/useCampaignDetailForm";
 import { useCampaignFollowUps } from "@/hooks/useCampaignFollowUps";
 import { useCampaignStore } from "@/store/campaign/campaignStore";
+import { useAuthStore } from "@/store/auth/authStore";
 import { showApiErrorToast, showApiSuccessToast } from "@/lib/apiToast";
 import { runCampaignLeads } from "@/services/campaign/campaignServices";
 import { getGoogleLinkStatus } from "@/services/auth/authServices";
@@ -121,6 +122,10 @@ export function CampaignDetail({
   const [googleLinkDialogOpen, setGoogleLinkDialogOpen] = useState(false);
   const [checkingGoogleLink, setCheckingGoogleLink] = useState(false);
   const [isRunningLeads, setIsRunningLeads] = useState(false);
+  const [sendConfirmOpen, setSendConfirmOpen] = useState(false);
+
+  const senderEmail = useAuthStore((state) => state.user?.email) || "";
+  const pendingToSend = campaign.pendingCount;
 
   const isManualRunMode = campaign.runMode === "manual";
   const run = useCampaignRun(campaign.id, isManualRunMode);
@@ -362,7 +367,7 @@ export function CampaignDetail({
             <Button
               variant="outline"
               className="w-full sm:w-auto"
-              onClick={() => void handleRunManualLeads()}
+              onClick={() => setSendConfirmOpen(true)}
               disabled={isRunningLeads || run.isRunning}
             >
               <Mail className="h-4 w-4" />
@@ -886,6 +891,54 @@ export function CampaignDetail({
               }}
             >
               Discard changes
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={sendConfirmOpen} onOpenChange={setSendConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Send emails?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {pendingToSend > 0 ? (
+              <>
+                This will queue{" "}
+                <span className="font-semibold text-foreground">
+                  {pendingToSend.toLocaleString()} email{pendingToSend === 1 ? "" : "s"}
+                </span>{" "}
+              </>
+            ) : (
+              <>This will queue outreach </>
+            )}
+            {senderEmail ? (
+              <>
+                from <span className="font-semibold text-foreground">{senderEmail}</span>{" "}
+              </>
+            ) : (
+              <>from your connected Gmail </>
+            )}
+            to the leads waiting in this campaign. Leads that already received an email aren&apos;t sent to again.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setSendConfirmOpen(false)}
+              disabled={isRunningLeads}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                setSendConfirmOpen(false);
+                void handleRunManualLeads();
+              }}
+              disabled={isRunningLeads}
+            >
+              {pendingToSend > 0
+                ? `Send ${pendingToSend.toLocaleString()} email${pendingToSend === 1 ? "" : "s"}`
+                : "Send emails"}
             </Button>
           </div>
         </DialogContent>
