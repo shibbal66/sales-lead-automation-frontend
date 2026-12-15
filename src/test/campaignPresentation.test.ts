@@ -153,7 +153,8 @@ describe("mapCampaignApiToDuplicateRequest", () => {
 
     expect(parsed.success).toBe(true);
     if (parsed.success) {
-      expect(parsed.data.name).toBe("Q2 Launch Copy");
+      // Campaign names keep normal punctuation (H4); target zone still strips it.
+      expect(parsed.data.name).toBe("Q2 Launch! Copy");
       expect(parsed.data.target_zone).toBe("North America");
       expect(parsed.data.call_to_action).toBe("Let's talk now!");
       expect(parsed.data.status).toBe("draft");
@@ -221,7 +222,8 @@ describe("mapCampaignApiToDuplicateRequest", () => {
 
     expect(parsed.success).toBe(true);
     if (parsed.success) {
-      expect(parsed.data.name).toBe("Summer Campaign 2026");
+      // Punctuation in campaign names is now preserved (H4).
+      expect(parsed.data.name).toBe("Summer Campaign 2026!!!");
       expect(parsed.data.status).toBe("draft");
     }
   });

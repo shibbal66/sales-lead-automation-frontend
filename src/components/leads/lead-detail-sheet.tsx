@@ -221,7 +221,7 @@ export function LeadDetailSheet({
                   LinkedIn
                 </TabsTrigger>
                 <TabsTrigger value="fit" className="text-xs">
-                  Fit / sources
+                  Fit &amp; activity
                 </TabsTrigger>
               </TabsList>
               <div className="flex-1 overflow-y-auto p-4 scrollbar-thin sm:p-6">

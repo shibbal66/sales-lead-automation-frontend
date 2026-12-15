@@ -59,6 +59,8 @@ export function mapLeadApiToListRow(lead: LeadApiModel): LeadListRowViewModel {
     phone: normalizeLeadText(lead.companyPhone) || "—",
     status: mapApiStatusToPresentation(lead.outreachStatus, lead.replyReceived),
     fitScore: normalizeLeadText(lead.fitScore) || "—",
-    lastContacted: formatRelativeDate(lead.emailSentDate || lead.created_at)
+    // "Contacted" must reflect a real outreach date — never the lead's created
+    // date. Falls back to "—" (EMPTY_DATE_LABEL) until an email is actually sent.
+    lastContacted: formatRelativeDate(lead.emailSentDate)
   };
 }

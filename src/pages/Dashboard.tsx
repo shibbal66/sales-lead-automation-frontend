@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
@@ -35,6 +35,8 @@ import {
   runningCampaignsSubtitle
 } from "@/lib/dashboard";
 import { useDashboardStore } from "@/store/dashboard/dashboardStore";
+import { getLeads } from "@/services/lead/leadServices";
+import { parseLeadsListResponse } from "@/lib/parseLeadsListResponse";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -62,6 +64,9 @@ export default function Dashboard() {
   const isFetchingRecentActivity = useDashboardStore((state) => state.isFetchingRecentActivity);
   const fetchRecentActivity = useDashboardStore((state) => state.fetchRecentActivity);
 
+  // Total leads comes from the leads list (the summary payload doesn't carry it).
+  const [totalLeads, setTotalLeads] = useState<number | null>(null);
+
   useEffect(() => {
     void fetchSummary();
     void fetchPerformance();
@@ -69,7 +74,26 @@ export default function Dashboard() {
     void fetchRecentActivity();
   }, [fetchSummary, fetchPerformance, fetchActiveCampaigns, fetchRecentActivity]);
 
-  const kpis = useMemo(() => (summary ? buildDashboardKpis(summary) : []), [summary]);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const response = await getLeads({ page: 1, limit: 1 });
+        const parsed = parseLeadsListResponse(response, 1, 1);
+        if (active && parsed) setTotalLeads(parsed.total);
+      } catch {
+        // Non-fatal — the Total Leads card just shows 0.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const kpis = useMemo(
+    () => (summary ? buildDashboardKpis(summary, totalLeads ?? undefined) : []),
+    [summary, totalLeads]
+  );
   const showKpiSkeleton = isFetchingSummary && !summary;
 
   const chartData = useMemo(
@@ -87,10 +111,30 @@ export default function Dashboard() {
   const hasMoreActiveCampaigns = activeCampaignsPage < activeCampaignsTotalPages;
   const showRecentActivitySkeleton = isFetchingRecentActivity && recentActivity.length === 0;
 
+  const showGettingStarted = Boolean(summary) && summary?.total_campaigns === 0;
+
   return (
     <div className="space-y-6">
+      {/* Getting-started banner (H7): the dashboard reads as "all zeros" for a new
+          account; show what they have and the next step. */}
+      {showGettingStarted ? (
+        <Card className="flex flex-col items-start justify-between gap-3 bg-primary/5 p-5 shadow-card sm:flex-row sm:items-center">
+          <div>
+            <h3 className="font-display text-base font-bold">Let&apos;s launch your first campaign</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              You have{" "}
+              <span className="font-semibold text-foreground">
+                {(totalLeads ?? 0).toLocaleString()}
+              </span>{" "}
+              lead{totalLeads === 1 ? "" : "s"} ready. Create a campaign to start outreach.
+            </p>
+          </div>
+          <Button onClick={() => navigate("/campaigns")}>Create a campaign</Button>
+        </Card>
+      ) : null}
+
       {/* KPI row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {showKpiSkeleton
           ? Array.from({ length: DASHBOARD_KPI_COUNT }, (_, i) => (
               <motion.div

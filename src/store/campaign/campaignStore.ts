@@ -81,6 +81,9 @@ interface CampaignStoreState {
   isDeleting: boolean;
   isFetching: boolean;
   isFetchingDetail: boolean;
+  /** True when the last campaigns-list / detail fetch failed (vs. no results). */
+  campaignsError: boolean;
+  campaignDetailError: boolean;
   campaignLeads: CampaignLeadApiModel[];
   campaignLeadsTotal: number;
   campaignLeadsPage: number;
@@ -147,6 +150,8 @@ export const useCampaignStore = create<CampaignStoreState>((set, get) => ({
   isDeleting: false,
   isFetching: false,
   isFetchingDetail: false,
+  campaignsError: false,
+  campaignDetailError: false,
   campaignLeads: [],
   campaignLeadsTotal: 0,
   campaignLeadsPage: 1,
@@ -234,11 +239,12 @@ export const useCampaignStore = create<CampaignStoreState>((set, get) => ({
   },
 
   fetchCampaigns: async (page = 1, limit = 20, status) => {
-    set({ isFetching: true });
+    set({ isFetching: true, campaignsError: false });
     try {
       const response = await getCampaignsApi(page, limit, status);
       if (!response.success) {
         showApiErrorToast(response);
+        set({ campaignsError: true });
         return;
       }
       const list = Array.isArray(response.data) ? response.data : [];
@@ -255,14 +261,20 @@ export const useCampaignStore = create<CampaignStoreState>((set, get) => ({
         page: p?.page ?? page,
         limit: limitResolved,
         statusFilter: status,
+        campaignsError: false,
       });
+    } catch (error) {
+      // Keep the campaigns already loaded; flag the failure so the UI can tell
+      // "request failed" apart from "no campaigns yet".
+      showApiErrorToast(error);
+      set({ campaignsError: true });
     } finally {
       set({ isFetching: false });
     }
   },
 
   fetchCampaignById: async (campaignId) => {
-    set({ isFetchingDetail: true });
+    set({ isFetchingDetail: true, campaignDetailError: false });
     try {
       const response = await getCampaignByIdApi(campaignId);
       const campaign = response.data
@@ -270,10 +282,14 @@ export const useCampaignStore = create<CampaignStoreState>((set, get) => ({
         : null;
       if (!response.success || !campaign) {
         showApiErrorToast(response);
+        set({ campaignDetailError: true });
         return Promise.reject(response);
       }
-      set({ selectedCampaign: campaign });
+      set({ selectedCampaign: campaign, campaignDetailError: false });
       return campaign;
+    } catch (error) {
+      set({ campaignDetailError: true });
+      throw error;
     } finally {
       set({ isFetchingDetail: false });
     }

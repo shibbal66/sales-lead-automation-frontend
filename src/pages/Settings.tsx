@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "react-router-dom";
@@ -24,6 +24,7 @@ import { useAuthStore } from "@/store/auth/authStore";
 import {
   profileSettingsSchema,
   updatePasswordSchema,
+  setPasswordSchema,
   type ProfileSettingsFormValues,
   type UpdatePasswordFormValues
 } from "@/validators";
@@ -72,8 +73,21 @@ export default function Settings() {
     defaultValues: user ? profileFormFromAuthUser(user) : emptyProfileFormDefaults()
   });
 
+  // Google / passwordless accounts have no current password, so they "Set a
+  // password" rather than "change" one — different form rules and UI.
+  const isPasswordlessAccount = (user?.authProvider ?? "").toLowerCase() === "google";
+  const passwordlessRef = useRef(isPasswordlessAccount);
+  passwordlessRef.current = isPasswordlessAccount;
+
   const passwordForm = useForm<UpdatePasswordFormValues>({
-    resolver: zodResolver(updatePasswordSchema),
+    // Resolver reads the ref at call time so it stays correct once the async
+    // user profile loads and the account type is known.
+    resolver: (values, context, options) =>
+      zodResolver(passwordlessRef.current ? setPasswordSchema : updatePasswordSchema)(
+        values,
+        context,
+        options
+      ),
     mode: "onChange",
     defaultValues: emptyPasswordFormState
   });
@@ -143,6 +157,7 @@ export default function Settings() {
         <PasswordSection
           profileLoading={profileLoading}
           passwordSaving={passwordSaving}
+          isPasswordlessAccount={isPasswordlessAccount}
           control={passwordForm.control}
           errors={passwordForm.formState.errors}
           onSubmit={passwordForm.handleSubmit(async (data) => {

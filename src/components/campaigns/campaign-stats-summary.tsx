@@ -12,13 +12,13 @@ type CampaignStatsSummaryProps = {
   className?: string;
 };
 
+// "Reply rate" (raw) and "Reply %" are the same metric — show only the percent.
 const STAT_ITEMS = [
   { key: "totalLeads", label: "Total leads" },
   { key: "pendingCount", label: "Pending" },
   { key: "failedCount", label: "Failed" },
   { key: "sentCount", label: "Sent" },
-  { key: "replyRatePercent", label: "Reply %" },
-  { key: "replyRate", label: "Reply rate" }
+  { key: "replyRatePercent", label: "Reply %" }
 ] as const;
 
 export function CampaignStatsSummary({ stats, className }: CampaignStatsSummaryProps) {
@@ -28,7 +28,7 @@ export function CampaignStatsSummary({ stats, className }: CampaignStatsSummaryP
 
   return (
     <Card className={className ?? "p-4 shadow-card"}>
-      <div className="grid grid-cols-3 gap-3 text-center sm:grid-cols-6">
+      <div className="grid grid-cols-3 gap-3 text-center sm:grid-cols-5">
         {STAT_ITEMS.map((item) => {
           const value = stats[item.key];
           const display =

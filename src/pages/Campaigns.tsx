@@ -44,6 +44,8 @@ export default function CampaignsPage() {
   const selectedCampaign = useCampaignStore((state) => state.selectedCampaign);
   const isFetching = useCampaignStore((state) => state.isFetching);
   const isFetchingDetail = useCampaignStore((state) => state.isFetchingDetail);
+  const campaignsError = useCampaignStore((state) => state.campaignsError);
+  const campaignDetailError = useCampaignStore((state) => state.campaignDetailError);
   const fetchCampaigns = useCampaignStore((state) => state.fetchCampaigns);
   const fetchCampaignById = useCampaignStore((state) => state.fetchCampaignById);
   const clearSelectedCampaign = useCampaignStore((state) => state.clearSelectedCampaign);
@@ -54,6 +56,7 @@ export default function CampaignsPage() {
   const [tab, setTab] = useState<"all" | "running" | "paused" | "completed" | "draft">("all");
   const [wizardOpen, setWizardOpen] = useState(false);
   const [campaignToDelete, setCampaignToDelete] = useState<CampaignApiModel | null>(null);
+  const [campaignToApprove, setCampaignToApprove] = useState<CampaignApiModel | null>(null);
   const apiStatus: CampaignStatus | undefined = tab === "all" ? undefined : tab === "running" ? "active" : tab;
 
   useEffect(() => {
@@ -116,7 +119,28 @@ export default function CampaignsPage() {
 
   if (id) {
     if (isFetchingDetail && !selectedCampaignDetail) return <CampaignDetailSkeleton />;
-    if (!selectedCampaignDetail) return <p className="p-6">Campaign not found.</p>;
+    if (!selectedCampaignDetail) {
+      // C3: a failed request must not read as "this campaign was deleted".
+      if (campaignDetailError) {
+        return (
+          <div className="p-6 text-center">
+            <p className="text-sm font-medium text-destructive">Couldn&apos;t load this campaign.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              This looks like a connection problem — your campaign is still there.
+            </p>
+            <div className="mt-3 flex justify-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => void fetchCampaignById(id)}>
+                Retry
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => navigate("/campaigns")}>
+                Back to campaigns
+              </Button>
+            </div>
+          </div>
+        );
+      }
+      return <p className="p-6">Campaign not found.</p>;
+    }
     return <CampaignDetail campaign={selectedCampaignDetail} onBack={() => navigate("/campaigns")} />;
   }
 
@@ -167,10 +191,10 @@ export default function CampaignsPage() {
                         onClick={() => {
                           const campaign = apiCampaigns[idx];
                           if (!campaign) return;
-                          handleStatusUpdate(campaign, "active");
+                          setCampaignToApprove(campaign);
                         }}
                       >
-                        Approve
+                        Approve &amp; activate
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem onClick={() => navigate(`/campaigns/${c.id}`)}>Edit</DropdownMenuItem>
@@ -223,10 +247,6 @@ export default function CampaignsPage() {
                   <p className="font-display text-lg font-bold">{c.replyRatePercent}%</p>
                   <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Reply %</p>
                 </div>
-                <div>
-                  <p className="font-display text-lg font-bold">{c.replyRate.toLocaleString()}</p>
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Reply rate</p>
-                </div>
               </div>
 
               {c.totalLeads > 0 ? (
@@ -248,6 +268,30 @@ export default function CampaignsPage() {
           );
         })}
       </div>
+
+      {!isFetching && allCampaigns.length === 0 && campaignsError ? (
+        <Card className="flex flex-col items-center gap-3 p-10 text-center shadow-card">
+          <p className="text-sm font-medium text-destructive">Couldn&apos;t load your campaigns.</p>
+          <p className="text-xs text-muted-foreground">
+            This looks like a connection problem, not empty data.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => void fetchCampaigns(1, 20, apiStatus)}>
+            Retry
+          </Button>
+        </Card>
+      ) : null}
+
+      {!isFetching && allCampaigns.length === 0 && !campaignsError ? (
+        <Card className="flex flex-col items-center gap-3 p-10 text-center shadow-card">
+          <p className="font-display text-base font-bold">No campaigns yet</p>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            Create a campaign to start sourcing leads and sending outreach.
+          </p>
+          <Button onClick={() => setWizardOpen(true)}>
+            <Plus className="h-4 w-4" /> Create your first campaign
+          </Button>
+        </Card>
+      ) : null}
 
       <NewCampaignWizard open={wizardOpen} onOpenChange={setWizardOpen} />
 
@@ -272,6 +316,38 @@ export default function CampaignsPage() {
               onClick={() => void handleConfirmDelete()}
             >
               {isDeleting ? "Deleting..." : "Delete"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={campaignToApprove !== null}
+        onOpenChange={(open) => !open && setCampaignToApprove(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Approve and activate campaign?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {campaignToApprove
+                ? `This sets "${campaignToApprove.name}" to Active. ${
+                    campaignToApprove.run_mode === "auto"
+                      ? "It's in Automatic mode, so the agent will start sending emails on schedule."
+                      : "It's in Manual mode, so no emails send until you choose to send them."
+                  }`
+                : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button
+              onClick={() => {
+                const campaign = campaignToApprove;
+                setCampaignToApprove(null);
+                if (campaign) void handleStatusUpdate(campaign, "active");
+              }}
+            >
+              Approve &amp; activate
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

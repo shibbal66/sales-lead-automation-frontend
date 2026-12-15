@@ -13,6 +13,7 @@ export function useLeadsPage() {
   const limit = useLeadStore((state) => state.limit);
   const total = useLeadStore((state) => state.total);
   const isFetching = useLeadStore((state) => state.isFetching);
+  const loadError = useLeadStore((state) => state.loadError);
   const fetchLeads = useLeadStore((state) => state.fetchLeads);
   const setPage = useLeadStore((state) => state.setPage);
 
@@ -98,6 +99,16 @@ export function useLeadsPage() {
     sortBy !== "created_at" ||
     sortOrder !== "desc";
 
+  // The "More filters" panel holds every filter EXCEPT the always-visible search
+  // box, plus the sort controls. Its "Active" badge must ignore search, or a
+  // plain search wrongly lights it up.
+  const hasAdvancedFilters =
+    Object.entries(appliedFilters).some(
+      ([key, value]) => key !== "search" && value.trim().length > 0
+    ) ||
+    sortBy !== "created_at" ||
+    sortOrder !== "desc";
+
   return {
     draftFilters,
     updateDraftFilter,
@@ -108,10 +119,13 @@ export function useLeadsPage() {
     handleSortByChange,
     handleSortOrderChange,
     hasActiveFilters,
+    hasAdvancedFilters,
     currentPage: page,
     totalPages,
     total,
     isFetching,
+    loadError,
+    retry: loadLeads,
     handlePageChange,
   };
 }
