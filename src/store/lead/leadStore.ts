@@ -25,6 +25,8 @@ interface LeadStoreState {
   total: number;
   isFetching: boolean;
   isFetchingDetail: boolean;
+  /** True when the last list fetch failed (vs. genuinely returning no rows). */
+  loadError: boolean;
   fetchLeads: (query?: GetLeadsQuery) => Promise<void>;
   setPage: (page: number) => void;
   fetchLeadById: (leadId: number | string) => Promise<LeadApiModel>;
@@ -39,6 +41,7 @@ export const useLeadStore = create<LeadStoreState>((set, get) => ({
   total: 0,
   isFetching: false,
   isFetchingDetail: false,
+  loadError: false,
 
   setPage: (page) => set({ page }),
 
@@ -47,7 +50,7 @@ export const useLeadStore = create<LeadStoreState>((set, get) => ({
     const { page: currentPage, limit: currentLimit } = get();
     const page = query.page ?? currentPage;
     const limit = query.limit ?? currentLimit;
-    set({ isFetching: true });
+    set({ isFetching: true, loadError: false });
     try {
       const response = await getLeadsApi({
         ...query,
@@ -57,11 +60,13 @@ export const useLeadStore = create<LeadStoreState>((set, get) => ({
       if (request !== listRequest) return;
       if (!response.success) {
         showApiErrorToast(response);
+        set({ loadError: true });
         return;
       }
       const parsed = parseLeadsListResponse(response, page, limit);
       if (!parsed) {
         showApiErrorToast(response);
+        set({ loadError: true });
         return;
       }
       set({
@@ -69,9 +74,14 @@ export const useLeadStore = create<LeadStoreState>((set, get) => ({
         page: parsed.page,
         limit: parsed.limit,
         total: parsed.total,
+        loadError: false,
       });
     } catch (error) {
-      if (request === listRequest) showApiErrorToast(error);
+      // Keep whatever leads were already loaded; just flag the failure.
+      if (request === listRequest) {
+        showApiErrorToast(error);
+        set({ loadError: true });
+      }
     } finally {
       if (request === listRequest) set({ isFetching: false });
     }

@@ -1,22 +1,63 @@
 export const EMPTY_DATE_LABEL = "—";
 
+/** A bare calendar date with no time/zone, e.g. "2026-12-11". */
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isDateOnly(value?: string | null): boolean {
+  return typeof value === "string" && DATE_ONLY_RE.test(value.trim());
+}
+
 function parseDateValue(value?: string | null): Date | null {
   if (value === null || value === undefined) return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
+  // Parse a bare date as LOCAL calendar noon so it doesn't shift across the
+  // date line (new Date("2026-12-11") is UTC midnight, which renders as the
+  // previous/next day and a bogus time in many zones — the cause of the
+  // "05:00 vs 06:00" and "3d vs 4d" mismatches).
+  if (DATE_ONLY_RE.test(trimmed)) {
+    const [y, m, d] = trimmed.split("-").map(Number);
+    const local = new Date(y, m - 1, d, 12, 0, 0, 0);
+    return Number.isNaN(local.getTime()) ? null : local;
+  }
   const date = new Date(trimmed);
   if (Number.isNaN(date.getTime())) return null;
   return date;
 }
 
+// Unambiguous, locale-independent formats: "11 Dec 2026" and "11 Dec 2026, 05:00".
+const DATE_FMT = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+const DATE_TIME_FMT = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
 export function hasPresentableDate(value?: string | null): boolean {
   return parseDateValue(value) !== null;
+}
+
+/** Date only, e.g. "11 Dec 2026". */
+export function formatDate(value?: string | null): string {
+  const date = parseDateValue(value);
+  if (!date) return value?.trim() ? value : EMPTY_DATE_LABEL;
+  return DATE_FMT.format(date);
 }
 
 export function formatDateTime(value?: string | null): string {
   const date = parseDateValue(value);
   if (!date) return value?.trim() ? value : EMPTY_DATE_LABEL;
-  return date.toLocaleString();
+  // A bare date carries no time — show just the date, never a misleading
+  // timezone-shifted "00:00"/"05:00".
+  if (isDateOnly(value)) return DATE_FMT.format(date);
+  return DATE_TIME_FMT.format(date).replace(",", " ·");
 }
 
 export function formatRelativeDate(value?: string | null): string {

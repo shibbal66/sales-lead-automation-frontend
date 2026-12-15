@@ -8,6 +8,13 @@ import {
   CollapsibleContent,
 } from "@/components/ui/collapsible";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -101,6 +108,9 @@ export function BulkAssignLeadsSheet({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [assignmentError, setAssignmentError] = useState("");
+  // C5: don't let unsendable (invalid-email) leads into a campaign. "Verified
+  // only" is on by default; invalid emails are blocked even when it's off.
+  const [verifiedOnly, setVerifiedOnly] = useState(true);
 
   useEffect(() => {
     if (open) {
@@ -118,10 +128,36 @@ export function BulkAssignLeadsSheet({
 
   const rows = useMemo(() => leads.map(mapLeadApiToListRow), [leads]);
 
-  const selectableRows = useMemo(
-    () => rows.filter((row) => !assignedLeadDataIds.has(row.id)),
-    [assignedLeadDataIds, rows]
+  const emailStatusById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const lead of leads) map.set(String(lead.id), (lead.emailStatus ?? "").trim().toLowerCase());
+    return map;
+  }, [leads]);
+
+  // A lead can be selected unless its email is invalid (always blocked), or
+  // "Verified only" is on and the email isn't verified.
+  const canSelectLead = useCallback(
+    (id: string) => {
+      const status = emailStatusById.get(id) ?? "";
+      if (status === "invalid") return false;
+      if (verifiedOnly) return status === "verified";
+      return true;
+    },
+    [emailStatusById, verifiedOnly]
   );
+
+  const selectableRows = useMemo(
+    () => rows.filter((row) => !assignedLeadDataIds.has(row.id) && canSelectLead(row.id)),
+    [assignedLeadDataIds, rows, canSelectLead]
+  );
+
+  // Drop any now-unselectable leads from the selection when the rule tightens.
+  useEffect(() => {
+    setSelected((previous) => {
+      const next = new Set([...previous].filter((id) => canSelectLead(id)));
+      return next.size === previous.size ? previous : next;
+    });
+  }, [canSelectLead]);
 
   const loadLeads = useCallback(async (filters: LeadsBrowseFilters, nextPage: number) => {
     setIsFetching(true);
@@ -222,6 +258,7 @@ export function BulkAssignLeadsSheet({
 
   const toggleOne = (id: string) => {
     if (assignedLeadDataIds.has(id)) return;
+    if (!canSelectLead(id)) return;
     setSelected((previous) => {
       const next = new Set(previous);
       if (next.has(id)) {
@@ -251,7 +288,8 @@ export function BulkAssignLeadsSheet({
     }
 
     setAssignmentError("");
-    const ok = await onAssign([...selected]);
+    // Defensive: never send a lead that isn't currently selectable (e.g. invalid email).
+    const ok = await onAssign([...selected].filter((id) => canSelectLead(id)));
     if (ok) {
       setSelected(new Set());
       onOpenChange(false);
@@ -313,12 +351,23 @@ export function BulkAssignLeadsSheet({
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="lead-filter-email-status">Email status</Label>
-                    <Input
-                      id="lead-filter-email-status"
-                      value={draftFilters.emailStatus}
-                      onChange={(event) => updateDraftFilter("emailStatus", event.target.value)}
-                      placeholder="e.g. sent"
-                    />
+                    <Select
+                      value={draftFilters.emailStatus || "all"}
+                      onValueChange={(value) =>
+                        updateDraftFilter("emailStatus", value === "all" ? "" : value)
+                      }
+                    >
+                      <SelectTrigger id="lead-filter-email-status">
+                        <SelectValue placeholder="Any status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Any status</SelectItem>
+                        <SelectItem value="verified">Verified</SelectItem>
+                        <SelectItem value="risky">Risky</SelectItem>
+                        <SelectItem value="unverified">Unverified</SelectItem>
+                        <SelectItem value="invalid">Invalid</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="lead-filter-country">Country</Label>
@@ -385,6 +434,18 @@ export function BulkAssignLeadsSheet({
             ) : null}
           </div>
 
+          <label className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <Checkbox
+              checked={verifiedOnly}
+              onCheckedChange={(value) => setVerifiedOnly(value === true)}
+              aria-label="Only show verified emails as selectable"
+            />
+            <span className="font-medium">Verified emails only</span>
+            <span className="text-xs text-muted-foreground">
+              Invalid emails can never be added to a campaign.
+            </span>
+          </label>
+
           {assignmentError ? (
             <p className="mt-2 text-xs text-destructive">{assignmentError}</p>
           ) : null}
@@ -401,7 +462,7 @@ export function BulkAssignLeadsSheet({
             <Table className="w-full min-w-[36rem]">
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="w-10">
+                  <TableHead className="w-10 sticky left-0 z-20 bg-muted">
                     <Checkbox
                       checked={allSelectableChecked}
                       disabled={selectableRows.length === 0 || isFetching || remainingSlots === 0}
@@ -432,12 +493,13 @@ export function BulkAssignLeadsSheet({
 
                   return (
                     <TableRow key={row.id} className={isAssigned ? "opacity-60" : undefined}>
-                      <TableCell>
+                      <TableCell className="sticky left-0 z-10 bg-background">
                         <Checkbox
                           checked={selected.has(row.id)}
                           disabled={
                             isAssigned ||
                             isFetching ||
+                            !canSelectLead(row.id) ||
                             (!selected.has(row.id) && (remainingSlots === 0 || atSelectionLimit))
                           }
                           onCheckedChange={() => toggleOne(row.id)}
@@ -457,8 +519,16 @@ export function BulkAssignLeadsSheet({
                       <TableCell className="max-w-[160px] truncate text-sm text-muted-foreground">
                         {row.email}
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {lead?.emailStatus?.trim() || "—"}
+                      <TableCell className="text-sm">
+                        <span
+                          className={cn(
+                            "text-muted-foreground",
+                            (lead?.emailStatus ?? "").trim().toLowerCase() === "invalid" &&
+                              "font-medium text-destructive"
+                          )}
+                        >
+                          {lead?.emailStatus?.trim() || "—"}
+                        </span>
                       </TableCell>
                       <TableCell className="max-w-[140px] truncate text-sm text-muted-foreground">
                         {isAssigned ? (

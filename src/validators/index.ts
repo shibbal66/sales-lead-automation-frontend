@@ -9,6 +9,7 @@ export {
   resetPasswordOtpSchema,
   validateOtpSchema,
   updatePasswordSchema,
+  setPasswordSchema,
   profileSettingsSchema,
   updateProfileSchema,
   nameSchema,

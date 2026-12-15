@@ -82,14 +82,21 @@ export const campaignNameSchema = z
   .trim()
   .min(1, "Campaign name is required")
   .max(CAMPAIGN_NAME_MAX_LENGTH, `Campaign name must be ${CAMPAIGN_NAME_MAX_LENGTH} characters or less`)
-  .regex(letterNumberSpacePattern, "Campaign name must contain only letters, numbers, and spaces")
+  .regex(
+    letterNumberSpacePunctuationPattern,
+    "Campaign name must contain only letters, numbers, spaces, and punctuation"
+  )
   .refine(includesLetter, {
     message: "Campaign name must include at least one letter"
   });
 
-/** Strips invalid characters and enforces max length while typing. */
+/**
+ * Strips disallowed characters and enforces max length while typing. Normal
+ * punctuation (hyphens, commas, etc.) is kept — stripping the hyphen from
+ * "Campaign - DO NOT" was what left a double space (H4).
+ */
 export function sanitizeCampaignNameInput(value: string): string {
-  return value.replace(/[^\p{L}\p{N}\s]/gu, "").slice(0, CAMPAIGN_NAME_MAX_LENGTH);
+  return value.replace(/[^\p{L}\p{N}\s\p{P}]/gu, "").slice(0, CAMPAIGN_NAME_MAX_LENGTH);
 }
 
 export const TARGET_ZONE_MAX_LENGTH = 60;

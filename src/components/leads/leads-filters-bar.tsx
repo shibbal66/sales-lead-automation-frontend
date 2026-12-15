@@ -27,7 +27,8 @@ type LeadsFiltersBarProps = {
   sortBy: LeadSortBy;
   sortOrder: LeadSortOrder;
   isFetching: boolean;
-  hasActiveFilters?: boolean;
+  /** Whether any filter inside the "More filters" panel (not the search box) is set. */
+  hasAdvancedFilters?: boolean;
   onDraftFilterChange: <K extends keyof LeadsBrowseFilters>(
     key: K,
     value: LeadsBrowseFilters[K],
@@ -43,7 +44,7 @@ export function LeadsFiltersBar({
   sortBy,
   sortOrder,
   isFetching,
-  hasActiveFilters,
+  hasAdvancedFilters,
   onDraftFilterChange,
   onSortByChange,
   onSortOrderChange,
@@ -83,7 +84,7 @@ export function LeadsFiltersBar({
               )}
               aria-hidden
             />
-            {!moreFiltersOpen && hasActiveFilters ? (
+            {!moreFiltersOpen && hasAdvancedFilters ? (
               <span className="ml-1 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-brand-text">
                 Active
               </span>
