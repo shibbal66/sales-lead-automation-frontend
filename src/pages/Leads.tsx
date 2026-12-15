@@ -37,16 +37,25 @@ export default function Leads() {
     handleSortByChange,
     handleSortOrderChange,
     hasActiveFilters,
+    hasAdvancedFilters,
     currentPage,
     totalPages,
     total,
     isFetching,
+    loadError,
+    retry,
     handlePageChange,
   } = useLeadsPage();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [openingLeadId, setOpeningLeadId] = useState<string | null>(null);
   const leads = useMemo(() => apiLeads.map(mapLeadApiToListRow), [apiLeads]);
+  // Hide the Fit Score column when nothing on the page has a score, so it's
+  // never a column of "—". It reappears automatically once leads carry scores.
+  const hasAnyFitScore = useMemo(
+    () => leads.some((l) => l.fitScore && l.fitScore !== "—"),
+    [leads]
+  );
   const selectedLeadRow = useMemo(() => {
     if (selectedLead) return mapLeadApiToListRow(selectedLead);
     if (!openingLeadId) return null;
@@ -104,7 +113,7 @@ export default function Leads() {
           sortBy={sortBy}
           sortOrder={sortOrder}
           isFetching={isFetching}
-          hasActiveFilters={hasActiveFilters}
+          hasAdvancedFilters={hasAdvancedFilters}
           onDraftFilterChange={updateDraftFilter}
           onSortByChange={handleSortByChange}
           onSortOrderChange={handleSortOrderChange}
@@ -123,14 +132,41 @@ export default function Leads() {
               <TableHead>Email</TableHead>
               <TableHead>Status</TableHead>
               {/* <TableHead>Campaign</TableHead> */}
-              <TableHead>Fit Score</TableHead>
-              <TableHead>Contacted</TableHead>
+              {hasAnyFitScore ? (
+                <TableHead>
+                  <span title="How well this lead matches your target — a data-confidence score from the info we have.">
+                    Fit Score
+                  </span>
+                </TableHead>
+              ) : null}
+              <TableHead>Added</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isFetching ? <LeadsTableSkeleton rows={skeletonRows} /> : null}
-            {!isFetching && leads.length === 0 ? (
+            {!isFetching && leads.length === 0 && loadError ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={9} className="py-10 text-center">
+                  <p className="text-sm font-medium text-destructive">
+                    Couldn&apos;t load your leads.
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    This looks like a connection problem, not empty data.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-3"
+                    onClick={() => retry()}
+                  >
+                    Retry
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ) : null}
+            {!isFetching && leads.length === 0 && !loadError ? (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={9} className="py-10 text-center text-sm text-muted-foreground">
                   {hasActiveFilters
@@ -156,10 +192,12 @@ export default function Leads() {
                     <TableCell className="max-w-[180px] truncate text-sm text-muted-foreground">{l.email}</TableCell>
                     <TableCell><StatusPill status={l.status} /></TableCell>
                     {/* <TableCell className="text-sm">{l.campaignName ?? <span className="text-muted-foreground">—</span>}</TableCell> */}
-                    <TableCell>
-                      <StatusPill status={l.fitScore} />
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{l.lastContacted}</TableCell>
+                    {hasAnyFitScore ? (
+                      <TableCell>
+                        <StatusPill status={l.fitScore} />
+                      </TableCell>
+                    ) : null}
+                    <TableCell className="text-sm text-muted-foreground">{l.added}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         <Button

@@ -73,6 +73,34 @@ const sampleContentFormats = [
 ] as const;
 type SampleContentFormat = (typeof sampleContentFormats)[number]["id"];
 
+// H3: map each validatable field to its input id so a failed "Next" can scroll
+// the first error into view and focus it, instead of failing silently when the
+// error is below the fold.
+const FIELD_INPUT_IDS: Partial<Record<keyof CreateCampaignFormValues, string>> = {
+  name: "name",
+  goal: "goal",
+  target_zone: "targetZone",
+  call_to_action: "cta",
+  sender_display_name: "senderDisplayName",
+  sender_address: "senderAddress",
+  sender_phone: "senderPhone",
+  mail_training_instruction: "mailTraining",
+  target_leads: "leadCount",
+};
+
+function scrollToField(field: keyof CreateCampaignFormValues) {
+  const id = FIELD_INPUT_IDS[field];
+  if (!id || typeof document === "undefined") return;
+  requestAnimationFrame(() => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (typeof (el as HTMLElement).focus === "function") {
+      (el as HTMLElement).focus({ preventScroll: true });
+    }
+  });
+}
+
 export function NewCampaignWizard({ open, onOpenChange }: Props) {
   const createCampaign = useCampaignStore((state) => state.createCampaign);
   const isCreating = useCampaignStore((state) => state.isCreating);
@@ -201,11 +229,22 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
 
   const validateCurrentStep = (currentStep: number) => {
     const stepFields = getStepFields(currentStep);
-    const ok = validateFields(stepFields);
+    const parsed = campaignSchema.safeParse(buildDraftPayload());
+    const allErrors = !parsed.success ? mapZodErrors(parsed.error) : {};
+    const nextErrors: Partial<CampaignFormErrors> = {};
+    stepFields.forEach((field) => {
+      nextErrors[field] = allErrors[field] || "";
+    });
+    setErrors((prev) => ({ ...prev, ...nextErrors }));
     if (currentStep !== 5) {
       setErrors((prev) => ({ ...prev, sampleDraft: undefined }));
     }
-    return ok;
+    const firstInvalid = stepFields.find((field) => nextErrors[field]);
+    if (firstInvalid) {
+      scrollToField(firstInvalid);
+      return false;
+    }
+    return true;
   };
 
   const patchField = <K extends keyof CreateCampaignFormValues>(
@@ -307,33 +346,37 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
     setErrors((prev) => ({ ...prev, sampleDraft: undefined }));
   };
 
+  // H1: each format keeps its own draft. Typing or switching formats never
+  // erases the others — only the active format is saved (see
+  // buildSampleDraftPayload), so validation still treats the inactive ones as
+  // empty.
   const setSampleContentValue = (value: string) => {
     if (sampleContentFormat === "body") {
       setSampleBody(value);
-      setSampleHtml("");
-      setSampleText("");
       validateSampleDraft({ body: value, html: "", text: "" });
       return;
     }
     if (sampleContentFormat === "html") {
       setSampleHtml(value);
-      setSampleBody("");
-      setSampleText("");
       validateSampleDraft({ html: value, body: "", text: "" });
       return;
     }
     setSampleText(value);
-    setSampleBody("");
-    setSampleHtml("");
     validateSampleDraft({ text: value, body: "", html: "" });
   };
 
   const handleSampleContentFormatChange = (format: SampleContentFormat) => {
     setSampleContentFormat(format);
-    setSampleBody("");
-    setSampleHtml("");
-    setSampleText("");
-    validateSampleDraft({ body: "", html: "", text: "" });
+    // Validate the newly active format's existing draft; the others don't count.
+    const active =
+      format === "body" ? sampleBody : format === "html" ? sampleHtml : sampleText;
+    validateSampleDraft(
+      format === "body"
+        ? { body: active, html: "", text: "" }
+        : format === "html"
+          ? { html: active, body: "", text: "" }
+          : { text: active, body: "", html: "" }
+    );
   };
 
   const handleAddTemplateSample = () => {
@@ -507,7 +550,8 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
           })}
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-6 scrollbar-thin">
+        {/* Fixed height so the footer/Next button doesn't jump between steps or when errors appear. */}
+        <div className="h-[60vh] overflow-y-auto p-6 scrollbar-thin">
           {step === 1 && (
             <div className="space-y-4">
               <div className="space-y-1.5">
@@ -547,7 +591,10 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                 ) : null}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="targetZone">Target zone</Label>
+                <Label htmlFor="targetZone">Who are you trying to reach?</Label>
+                <p className="text-xs text-muted-foreground">
+                  Describe your ideal customer — e.g. &quot;Dentists in Texas&quot;.
+                </p>
                 <Input
                   id="targetZone"
                   value={targetZone}
@@ -559,7 +606,7 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                     );
                     patchField("target_zone", next, () => setTargetZone(next));
                   }}
-                  placeholder="e.g. North America SaaS Companies"
+                  placeholder="e.g. Dentists in Texas"
                 />
                 {errors.target_zone ? (
                   <p className="text-xs text-destructive">
@@ -966,8 +1013,8 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   How many leads do you want to target?
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  We&apos;ll source and enrich leads from your audience pool to
-                  match this number.
+                  We&apos;ll find contacts that match your target, up to this
+                  number.
                 </p>
               </div>
 

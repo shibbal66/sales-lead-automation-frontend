@@ -68,6 +68,17 @@ export function CampaignLeadsSection({ campaignId, campaignTargetLeads }: Campai
 
   return (
     <>
+      {campaignTargetLeads > 0 ? (
+        <div className="mb-3 rounded-lg border border-border bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">
+            {campaignLeadsTotal.toLocaleString()} of {campaignTargetLeads.toLocaleString()}
+          </span>{" "}
+          target leads added.{" "}
+          {campaignLeadsTotal >= campaignTargetLeads
+            ? "You've reached this campaign's target."
+            : "The target is the goal for this campaign — add leads to reach it."}
+        </div>
+      ) : null}
       <Card className="overflow-hidden shadow-card">
         <CampaignLeadsTable
           leads={campaignLeads}

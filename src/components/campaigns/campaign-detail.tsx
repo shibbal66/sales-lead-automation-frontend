@@ -22,6 +22,7 @@ import { FollowUpsSkeleton } from "@/components/skeletons/campaigns/follow-ups-s
 import { useCampaignDetailForm } from "@/hooks/useCampaignDetailForm";
 import { useCampaignFollowUps } from "@/hooks/useCampaignFollowUps";
 import { useCampaignStore } from "@/store/campaign/campaignStore";
+import { useAuthStore } from "@/store/auth/authStore";
 import { showApiErrorToast, showApiSuccessToast } from "@/lib/apiToast";
 import { runCampaignLeads } from "@/services/campaign/campaignServices";
 import { getGoogleLinkStatus } from "@/services/auth/authServices";
@@ -110,6 +111,7 @@ export function CampaignDetail({
   const [addExampleError, setAddExampleError] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [addFollowUpOpen, setAddFollowUpOpen] = useState(false);
   const [newFollowUpName, setNewFollowUpName] = useState("");
   const [newFollowUpDays, setNewFollowUpDays] = useState<number>(3);
@@ -120,6 +122,10 @@ export function CampaignDetail({
   const [googleLinkDialogOpen, setGoogleLinkDialogOpen] = useState(false);
   const [checkingGoogleLink, setCheckingGoogleLink] = useState(false);
   const [isRunningLeads, setIsRunningLeads] = useState(false);
+  const [sendConfirmOpen, setSendConfirmOpen] = useState(false);
+
+  const senderEmail = useAuthStore((state) => state.user?.email) || "";
+  const pendingToSend = campaign.pendingCount;
 
   const isManualRunMode = campaign.runMode === "manual";
   const run = useCampaignRun(campaign.id, isManualRunMode);
@@ -166,6 +172,26 @@ export function CampaignDetail({
 
     setAddFollowUpErrors((prev) => ({ ...prev, ...nextErrors }));
     return fields.every((field) => !nextErrors[field]);
+  };
+
+  // H5: warn before leaving with unsaved edits — both the browser/tab close
+  // and the in-app "Back to campaigns" button.
+  useEffect(() => {
+    if (!hasChanges) return;
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [hasChanges]);
+
+  const requestBack = () => {
+    if (hasChanges) {
+      setLeaveConfirmOpen(true);
+      return;
+    }
+    onBack();
   };
 
   const handleSaveChanges = async () => {
@@ -331,7 +357,7 @@ export function CampaignDetail({
         <Button
           variant="ghost"
           size="sm"
-          onClick={onBack}
+          onClick={requestBack}
           className="w-fit shrink-0"
         >
           <ArrowLeft className="h-4 w-4" /> Back to campaigns
@@ -341,7 +367,7 @@ export function CampaignDetail({
             <Button
               variant="outline"
               className="w-full sm:w-auto"
-              onClick={() => void handleRunManualLeads()}
+              onClick={() => setSendConfirmOpen(true)}
               disabled={isRunningLeads || run.isRunning}
             >
               <Mail className="h-4 w-4" />
@@ -352,14 +378,6 @@ export function CampaignDetail({
                   : "Send emails"}
             </Button>
           ) : null}
-          <Button
-            variant="destructive"
-            className="w-full sm:w-auto"
-            onClick={() => setDeleteOpen(true)}
-            disabled={isDeleting}
-          >
-            {isDeleting ? "Deleting..." : "Delete Campaign"}
-          </Button>
           <Button
             className="w-full sm:w-auto"
             onClick={() => void handleSaveChanges()}
@@ -806,6 +824,25 @@ export function CampaignDetail({
         description="A linked Gmail account is required before a campaign can go active. Connect Google, then return here, set status to Active, and save."
       />
 
+      <Card className="border-destructive/30 p-4 shadow-card">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="font-display text-sm font-bold text-destructive">Danger zone</h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Deleting a campaign is permanent and can&apos;t be undone.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            className="w-full border-destructive/40 text-destructive hover:bg-destructive/10 sm:w-auto"
+            onClick={() => setDeleteOpen(true)}
+            disabled={isDeleting}
+          >
+            {isDeleting ? "Deleting..." : "Delete campaign"}
+          </Button>
+        </div>
+      </Card>
+
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
@@ -829,6 +866,79 @@ export function CampaignDetail({
               disabled={isDeleting}
             >
               {isDeleting ? "Deleting..." : "Yes, delete"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={leaveConfirmOpen} onOpenChange={setLeaveConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Discard unsaved changes?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            You have unsaved changes to this campaign. If you leave now, they&apos;ll be lost.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setLeaveConfirmOpen(false)}>
+              Keep editing
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setLeaveConfirmOpen(false);
+                onBack();
+              }}
+            >
+              Discard changes
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={sendConfirmOpen} onOpenChange={setSendConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Send emails?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {pendingToSend > 0 ? (
+              <>
+                This will queue{" "}
+                <span className="font-semibold text-foreground">
+                  {pendingToSend.toLocaleString()} email{pendingToSend === 1 ? "" : "s"}
+                </span>{" "}
+              </>
+            ) : (
+              <>This will queue outreach </>
+            )}
+            {senderEmail ? (
+              <>
+                from <span className="font-semibold text-foreground">{senderEmail}</span>{" "}
+              </>
+            ) : (
+              <>from your connected Gmail </>
+            )}
+            to the leads waiting in this campaign. Leads that already received an email aren&apos;t sent to again.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setSendConfirmOpen(false)}
+              disabled={isRunningLeads}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                setSendConfirmOpen(false);
+                void handleRunManualLeads();
+              }}
+              disabled={isRunningLeads}
+            >
+              {pendingToSend > 0
+                ? `Send ${pendingToSend.toLocaleString()} email${pendingToSend === 1 ? "" : "s"}`
+                : "Send emails"}
             </Button>
           </div>
         </DialogContent>

@@ -81,10 +81,12 @@ export const emptyPasswordFormState: UpdatePasswordFormValues = {
 export function buildUpdatePasswordPayload(
   form: UpdatePasswordFormValues
 ): UpdateUserProfileRequest {
-  return {
-    oldPassword: form.oldPassword,
-    password: form.newPassword
-  };
+  const payload: UpdateUserProfileRequest = { password: form.newPassword };
+  // Passwordless (e.g. Google) accounts set a first password with no current one.
+  if (form.oldPassword && form.oldPassword.trim()) {
+    payload.oldPassword = form.oldPassword;
+  }
+  return payload;
 }
 
 export function formatGoogleLinkFromUserApi(

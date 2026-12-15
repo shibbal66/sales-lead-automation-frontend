@@ -21,7 +21,7 @@ export function PasswordField({
   onChange,
   error,
   disabled,
-  placeholder = "••••••••",
+  placeholder = "",
   onClearError
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);

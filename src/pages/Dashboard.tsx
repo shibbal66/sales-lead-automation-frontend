@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { CheckCircle2, Circle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -35,6 +36,8 @@ import {
   runningCampaignsSubtitle
 } from "@/lib/dashboard";
 import { useDashboardStore } from "@/store/dashboard/dashboardStore";
+import { getLeads } from "@/services/lead/leadServices";
+import { parseLeadsListResponse } from "@/lib/parseLeadsListResponse";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -62,6 +65,9 @@ export default function Dashboard() {
   const isFetchingRecentActivity = useDashboardStore((state) => state.isFetchingRecentActivity);
   const fetchRecentActivity = useDashboardStore((state) => state.fetchRecentActivity);
 
+  // Total leads comes from the leads list (the summary payload doesn't carry it).
+  const [totalLeads, setTotalLeads] = useState<number | null>(null);
+
   useEffect(() => {
     void fetchSummary();
     void fetchPerformance();
@@ -69,7 +75,26 @@ export default function Dashboard() {
     void fetchRecentActivity();
   }, [fetchSummary, fetchPerformance, fetchActiveCampaigns, fetchRecentActivity]);
 
-  const kpis = useMemo(() => (summary ? buildDashboardKpis(summary) : []), [summary]);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const response = await getLeads({ page: 1, limit: 1 });
+        const parsed = parseLeadsListResponse(response, 1, 1);
+        if (active && parsed) setTotalLeads(parsed.total);
+      } catch {
+        // Non-fatal — the Total Leads card just shows 0.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const kpis = useMemo(
+    () => (summary ? buildDashboardKpis(summary, totalLeads ?? undefined) : []),
+    [summary, totalLeads]
+  );
   const showKpiSkeleton = isFetchingSummary && !summary;
 
   const chartData = useMemo(
@@ -87,10 +112,64 @@ export default function Dashboard() {
   const hasMoreActiveCampaigns = activeCampaignsPage < activeCampaignsTotalPages;
   const showRecentActivitySkeleton = isFetchingRecentActivity && recentActivity.length === 0;
 
+  // Getting-started checklist: a new user doesn't know the order (leads → campaign
+  // → approve → add leads → send). Tick each step off from real state and point
+  // at the next one. Hidden once all five are done.
+  const gettingStartedSteps = useMemo(
+    () => [
+      { label: "Review your leads", done: (totalLeads ?? 0) > 0, cta: "View leads", to: "/leads" },
+      { label: "Create a campaign", done: (summary?.total_campaigns ?? 0) > 0, cta: "Create a campaign", to: "/campaigns" },
+      { label: "Approve the campaign", done: totalRunning > 0, cta: "Go to campaigns", to: "/campaigns" },
+      { label: "Add leads to the campaign", done: activeCampaigns.some((c) => c.total_leads > 0), cta: "Go to campaigns", to: "/campaigns" },
+      { label: "Send your emails", done: (summary?.total_emails_sent ?? 0) > 0, cta: "Go to campaigns", to: "/campaigns" },
+    ],
+    [totalLeads, summary, totalRunning, activeCampaigns]
+  );
+  const completedSteps = gettingStartedSteps.filter((s) => s.done).length;
+  const nextStep = gettingStartedSteps.find((s) => !s.done);
+  const showGettingStarted = Boolean(summary) && completedSteps < gettingStartedSteps.length;
+
   return (
     <div className="space-y-6">
+      {/* Getting-started checklist: the dashboard reads as "all zeros" for a new
+          account and never tells the user what order to do things in. */}
+      {showGettingStarted ? (
+        <Card className="bg-primary/5 p-5 shadow-card">
+          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h3 className="font-display text-base font-bold">Getting started</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {completedSteps} of {gettingStartedSteps.length} done — follow these steps to send your first email.
+              </p>
+            </div>
+            {nextStep ? (
+              <Button onClick={() => navigate(nextStep.to)}>{nextStep.cta}</Button>
+            ) : null}
+          </div>
+          <ol className="mt-4 space-y-2">
+            {gettingStartedSteps.map((step, i) => (
+              <li key={step.label} className="flex items-center gap-2 text-sm">
+                {step.done ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                ) : (
+                  <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />
+                )}
+                <span
+                  className={cn(
+                    step.done && "text-muted-foreground line-through",
+                    !step.done && step === nextStep && "font-semibold text-foreground"
+                  )}
+                >
+                  {i + 1}. {step.label}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      ) : null}
+
       {/* KPI row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {showKpiSkeleton
           ? Array.from({ length: DASHBOARD_KPI_COUNT }, (_, i) => (
               <motion.div

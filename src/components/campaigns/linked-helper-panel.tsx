@@ -16,10 +16,13 @@ import {
   saveLinkedHelperConfiguration,
   enrollLinkedHelperLeads,
   getLinkedHelperEnrollments,
+  getLinkedHelperLeadStatuses,
   validateLinkedHelperWebhook,
   enrollmentLabels,
+  linkedInMessageFromMail,
   type LinkedHelperConfiguration,
   type LinkedHelperEnrollment,
+  type LinkedHelperLeadStatus,
   type EnrollmentResult,
 } from "@/services/campaign/linkedHelperServices";
 
@@ -65,6 +68,9 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
   const [history, setHistory] = useState<LinkedHelperEnrollment[]>([]);
   const [historyTotal, setHistoryTotal] = useState(0);
   const [historyPage, setHistoryPage] = useState(1);
+  const [leadStatuses, setLeadStatuses] = useState<
+    Record<string, LinkedHelperLeadStatus>
+  >({});
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [attempted, setAttempted] = useState<Set<string>>(new Set());
@@ -92,13 +98,22 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
       getCampaignLeads(campaignId, { page: leadPage, limit: 10 }),
       getLinkedHelperEnrollments(campaignId, historyPage),
     ])
-      .then(([configuration, response, enrollments]) => {
+      .then(async ([configuration, response, enrollments]) => {
         if (cancelled) return;
         if (!response.success || !response.data)
           throw new Error(response.message || "Unable to load assigned leads.");
         const data = response.data;
+        const pageLeads = Array.isArray(data) ? data : data.leads;
+        const statusResult = pageLeads.length
+          ? await getLinkedHelperLeadStatuses(
+              campaignId,
+              pageLeads.map((row) => row.id),
+            )
+          : { statuses: {} };
+        if (cancelled) return;
         setConfig(configuration);
-        setLeads(Array.isArray(data) ? data : data.leads);
+        setLeads(pageLeads);
+        setLeadStatuses(statusResult.statuses || {});
         setLeadTotal(
           response.pagination?.total ??
             (Array.isArray(data)
@@ -129,6 +144,19 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
       row.campaign_lead_id && row.status !== "rejected"
         ? [row.campaign_lead_id]
         : [],
+    ),
+    ...Object.entries(leadStatuses).flatMap(([id, info]) =>
+      info?.status && info.status !== "rejected" ? [id] : [],
+    ),
+  ]);
+  const rejectedIds = new Set([
+    ...history.flatMap((row) =>
+      row.campaign_lead_id && row.status === "rejected"
+        ? [row.campaign_lead_id]
+        : [],
+    ),
+    ...Object.entries(leadStatuses).flatMap(([id, info]) =>
+      info?.status === "rejected" ? [id] : [],
     ),
   ]);
   const chosen = leads.filter(
@@ -175,13 +203,18 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
     setError("");
     setNotice("");
     setResults([]);
-    const inputs = chosen.map((lead) => ({
-      campaign_lead_id: lead.id,
-      retry_rejected: true,
-      ...(messages[lead.id]?.trim()
-        ? { message: messages[lead.id].trim() }
-        : {}),
-    }));
+    const inputs = chosen.map((lead) => {
+      const draft = messages[lead.id]?.trim();
+      // An unedited draft is left to the backend, which sends the email in its full
+      // outgoing format (signature included). Only customized text is sent as written.
+      const customized =
+        !!draft && draft !== linkedInMessageFromMail(lead.mail_template);
+      return {
+        campaign_lead_id: lead.id,
+        ...(rejectedIds.has(lead.id) ? { retry_rejected: true } : {}),
+        ...(customized ? { message: draft } : {}),
+      };
+    });
     setAttempted(
       (prev) =>
         new Set([...prev, ...inputs.map((lead) => lead.campaign_lead_id)]),
@@ -194,7 +227,10 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
         response.results
           .filter(
             (result) =>
-              result.status === "invalid" || result.status === "rejected",
+              result.status === "invalid" ||
+              result.status === "missing_message" ||
+              result.status === "rejected" ||
+              result.status === "rate_limited",
           )
           .map((result) => result.campaign_lead_id),
       );
@@ -248,9 +284,12 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
   return (
     <div className="mt-5 space-y-5">
       <p className="text-sm text-muted-foreground">
-        Requires Linked Helper Cloud Storage and a running workflow in Stand by
-        mode. Invitations, follow-ups, and stopping on replies are managed in
-        Linked Helper. Email outreach settings remain separate.
+        Requires Linked Helper Cloud Storage, a started campaign (for
+        Multi-campaigns runner), and Stand by mode. Invitations, follow-ups, and
+        stopping on replies are managed in Linked Helper within your account’s
+        daily limits (recommended max 40 URL-loaded profiles/24h; Standard plan
+        caps webhooks at 20 profiles/day). Email outreach settings remain
+        separate.
       </p>
       {(error || loadError) && (
         <p
@@ -311,8 +350,8 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
         </div>
         <p className="text-xs text-muted-foreground">
           Create an incoming webhook in the Linked Helper campaign’s Workflow
-          tab. Saved URLs are hidden. For custom messages, add the cs_message
-          custom variable to your Linked Helper message template.
+          tab. Saved URLs are hidden. Set the Linked Helper message template to
+          the cs_message custom variable so these messages are sent.
         </p>
       </form>
       <section aria-label="LinkedIn lead enrollment" className="space-y-3">
@@ -321,8 +360,8 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
           <p className="text-sm text-muted-foreground">
             Select up to 10 assigned leads on this page. Each needs a LinkedIn
             profile URL. Invalid profiles are skipped individually. Rejected
-            enrollments can be selected again after corrections. Leave a message
-            blank to use the workflow’s template.
+            enrollments can be selected again after corrections. Each message
+            starts from the lead’s email and can be customized before enrolling.
           </p>
         </div>
         {!loading && !leads.length && (
@@ -343,12 +382,22 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
                   className="mt-1 h-4 w-4 accent-primary"
                   checked={!!selected[lead.id] && !claimed.has(lead.id)}
                   disabled={claimed.has(lead.id)}
-                  onChange={(event) =>
-                    setSelected((prev) => ({
-                      ...prev,
-                      [lead.id]: event.target.checked,
-                    }))
-                  }
+                  onChange={(event) => {
+                    const checked = event.target.checked;
+                    setSelected((prev) => ({ ...prev, [lead.id]: checked }));
+                    // Start from the lead's email text; an existing draft is kept.
+                    if (checked)
+                      setMessages((prev) =>
+                        prev[lead.id] !== undefined
+                          ? prev
+                          : {
+                              ...prev,
+                              [lead.id]: linkedInMessageFromMail(
+                                lead.mail_template,
+                              ),
+                            },
+                      );
+                  }}
                 />
                 <span>
                   <span className="font-medium">{displayLead(lead.id)}</span>
@@ -360,6 +409,17 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
                   {claimed.has(lead.id) && (
                     <span className="block text-xs text-muted-foreground">
                       Previously submitted — review history before any retry.
+                    </span>
+                  )}
+                  {!claimed.has(lead.id) && rejectedIds.has(lead.id) && (
+                    <span className="block text-xs text-amber-600 dark:text-amber-400">
+                      Previously rejected — selecting will explicitly retry.
+                    </span>
+                  )}
+                  {leadStatuses[lead.id]?.enrolled_in_other_campaign && (
+                    <span className="block text-xs text-amber-600 dark:text-amber-400">
+                      Already enrolled in another campaign — review before
+                      enrolling again.
                     </span>
                   )}
                 </span>
@@ -382,6 +442,11 @@ export function LinkedHelperContent({ campaignId }: { campaignId: string }) {
                     }
                     placeholder="Write a personalized LinkedIn message"
                   />
+                  <p className="text-xs text-muted-foreground">
+                    Starts from this lead’s email text. Left unchanged or blank,
+                    the email is sent in its mail format with your signature;
+                    edited text is sent exactly as written.
+                  </p>
                   <p className="text-right text-xs text-muted-foreground">
                     {messages[lead.id]?.length || 0} / 8000
                   </p>

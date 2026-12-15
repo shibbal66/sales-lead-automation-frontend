@@ -109,6 +109,7 @@ export const phoneSchema = z
 export const addressSchema = z
   .string()
   .trim()
+  .min(1, "Address is required")
   .min(5, "Address is too short")
   .max(500, "Address is too long")
   .refine(
@@ -286,3 +287,15 @@ export const updatePasswordSchema = z
   });
 
 export type UpdatePasswordFormValues = z.infer<typeof updatePasswordSchema>;
+
+// --- Set password (Google/passwordless accounts): no current password needed ---
+export const setPasswordSchema = z
+  .object({
+    oldPassword: z.string().optional(),
+    newPassword: strongPasswordSchema,
+    confirmNewPassword: z.string().min(1, "Please confirm your new password")
+  })
+  .refine((data) => data.newPassword === data.confirmNewPassword, {
+    message: "New passwords do not match",
+    path: ["confirmNewPassword"]
+  });

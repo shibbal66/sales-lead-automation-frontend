@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   save: vi.fn(),
   enroll: vi.fn(),
   history: vi.fn(),
+  leadStatuses: vi.fn(),
   leads: vi.fn(),
   user: { id: "user-a" },
 }));
@@ -24,6 +25,7 @@ vi.mock("@/services/campaign/linkedHelperServices", async (importOriginal) => ({
   saveLinkedHelperConfiguration: mocks.save,
   enrollLinkedHelperLeads: mocks.enroll,
   getLinkedHelperEnrollments: mocks.history,
+  getLinkedHelperLeadStatuses: mocks.leadStatuses,
 }));
 vi.mock("@/services/campaign/campaignServices", () => ({
   getCampaignLeads: mocks.leads,
@@ -58,6 +60,7 @@ beforeEach(() => {
     page: 1,
     limit: 20,
   });
+  mocks.leadStatuses.mockResolvedValue({ statuses: {} });
   mocks.enroll.mockResolvedValue({
     results: [{ campaign_lead_id: lead.id, status: "accepted" }],
   });
@@ -112,7 +115,7 @@ it("submits selected leads and personal messages without claiming message delive
   fireEvent.click(screen.getByRole("button", { name: "Enroll 1 lead" }));
   await screen.findByRole("region", { name: "Latest enrollment results" });
   expect(mocks.enroll).toHaveBeenCalledExactlyOnceWith("campaign-a", [
-    { campaign_lead_id: "lead-1", retry_rejected: true, message: "Hello Jane" },
+    { campaign_lead_id: "lead-1", message: "Hello Jane" },
   ]);
   expect(
     within(
@@ -126,14 +129,70 @@ it("submits selected leads and personal messages without claiming message delive
     }),
   ).toBeInTheDocument();
 });
-it("omits blank messages to use the vendor workflow template", async () => {
+it("starts the message from the lead email and sends the customized text", async () => {
+  mocks.leads.mockResolvedValue({
+    success: true,
+    data: [
+      {
+        ...lead,
+        mail_template: "Subject: Quick idea\n\nHi Jane,\n\nEmail body.",
+      },
+    ],
+    pagination: { total: 1 },
+  });
+  open();
+  await ready();
+  fireEvent.click(screen.getByRole("checkbox"));
+  const box = screen.getByLabelText("Optional message for Jane Doe");
+  expect(box).toHaveValue("Hi Jane,\n\nEmail body.");
+  fireEvent.change(box, { target: { value: "Hi Jane, shorter note." } });
+  fireEvent.click(screen.getByRole("button", { name: "Enroll 1 lead" }));
+  await waitFor(() =>
+    expect(mocks.enroll).toHaveBeenCalledWith("campaign-a", [
+      { campaign_lead_id: "lead-1", message: "Hi Jane, shorter note." },
+    ]),
+  );
+});
+it("leaves an unedited email draft to the backend so it is sent in mail format", async () => {
+  mocks.leads.mockResolvedValue({
+    success: true,
+    data: [
+      {
+        ...lead,
+        mail_template: "Subject: Quick idea\n\nHi Jane,\n\nEmail body.",
+      },
+    ],
+    pagination: { total: 1 },
+  });
   open();
   await ready();
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(screen.getByRole("button", { name: "Enroll 1 lead" }));
   await waitFor(() =>
     expect(mocks.enroll).toHaveBeenCalledWith("campaign-a", [
-      { campaign_lead_id: "lead-1", retry_rejected: true },
+      { campaign_lead_id: "lead-1" },
+    ]),
+  );
+});
+it("releases leads that have no message or email so they can be enrolled later", async () => {
+  mocks.enroll.mockResolvedValue({
+    results: [{ campaign_lead_id: lead.id, status: "missing_message" }],
+  });
+  open();
+  await ready();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Enroll 1 lead" }));
+  await screen.findByText("No message or email to send");
+  await waitFor(() => expect(screen.getByRole("checkbox")).not.toBeDisabled());
+});
+it("omits blank messages so the backend falls back to the email text", async () => {
+  open();
+  await ready();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Enroll 1 lead" }));
+  await waitFor(() =>
+    expect(mocks.enroll).toHaveBeenCalledWith("campaign-a", [
+      { campaign_lead_id: "lead-1" },
     ]),
   );
 });
@@ -307,4 +366,59 @@ it("releases definitely rejected preflight requests without marking them uncerta
   await waitFor(() => expect(mocks.history).toHaveBeenCalledTimes(2));
   expect(screen.getByRole("alert")).toHaveTextContent("Invalid input");
   expect(screen.getByRole("checkbox")).not.toBeDisabled();
+});
+it("disables cross-page claimed leads and warns on cross-campaign enrollments", async () => {
+  mocks.leads.mockResolvedValue({
+    success: true,
+    data: [lead, { id: "lead-2", lead_name: "John" }],
+    pagination: { total: 2 },
+  });
+  mocks.leadStatuses.mockResolvedValue({
+    statuses: {
+      "lead-1": {
+        status: "accepted",
+        http_status: 200,
+        enrolled_in_other_campaign: false,
+      },
+      "lead-2": {
+        status: null,
+        http_status: null,
+        enrolled_in_other_campaign: true,
+      },
+    },
+  });
+  open();
+  await ready();
+  expect(screen.getAllByRole("checkbox")[0]).toBeDisabled();
+  expect(screen.getAllByRole("checkbox")[1]).not.toBeDisabled();
+  expect(
+    screen.getByText(/Already enrolled in another campaign/),
+  ).toBeInTheDocument();
+});
+it("releases rate-limited leads for retry and preserves message drafts", async () => {
+  mocks.enroll.mockResolvedValue({
+    results: [
+      {
+        campaign_lead_id: "lead-1",
+        status: "rate_limited",
+        http_status: 429,
+        retry_after_seconds: 30,
+        message:
+          "Linked Helper rate limit reached (HTTP 429). Wait 30s before retrying.",
+      },
+    ],
+  });
+  open();
+  await ready();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.change(screen.getByLabelText("Optional message for Jane Doe"), {
+    target: { value: "Retry draft" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Enroll 1 lead" }));
+  await screen.findByText("Rate limited — retry later");
+  await waitFor(() => expect(screen.getByRole("checkbox")).not.toBeDisabled());
+  fireEvent.click(screen.getByRole("checkbox"));
+  expect(screen.getByLabelText("Optional message for Jane Doe")).toHaveValue(
+    "Retry draft",
+  );
 });

@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { CalendarCheck, Megaphone, MessageSquare, Send } from "lucide-react";
+import { CalendarCheck, Megaphone, MessageSquare, Send, Users } from "lucide-react";
 import type { DashboardSummaryData } from "@/types/dashboard";
 
 export type DashboardKpiItem = {
@@ -8,8 +8,21 @@ export type DashboardKpiItem = {
   icon: LucideIcon;
 };
 
-export function buildDashboardKpis(summary: DashboardSummaryData): DashboardKpiItem[] {
+/**
+ * `totalLeads` comes from the leads list, not the summary payload, so the
+ * dashboard reflects leads the user already has even before any campaign exists
+ * (H7: the dashboard used to show 0 everywhere while Leads had hundreds).
+ */
+export function buildDashboardKpis(
+  summary: DashboardSummaryData,
+  totalLeads?: number
+): DashboardKpiItem[] {
   return [
+    {
+      label: "Total Leads",
+      value: (totalLeads ?? 0).toLocaleString(),
+      icon: Users
+    },
     {
       label: "Total Campaigns",
       value: summary.total_campaigns.toLocaleString(),
@@ -33,4 +46,4 @@ export function buildDashboardKpis(summary: DashboardSummaryData): DashboardKpiI
   ];
 }
 
-export const DASHBOARD_KPI_COUNT = 4;
+export const DASHBOARD_KPI_COUNT = 5;

@@ -80,7 +80,10 @@ export function showApiErrorToast(error: unknown): void {
   if (error && typeof error === "object") {
     (error as Record<string, unknown>)[ERROR_TOAST_SHOWN] = true;
   }
-  toast.error(getApiErrorMessage(error));
+  // Errors stay on screen until the user dismisses them (a message that
+  // auto-vanishes in a few seconds leaves beginners stuck). The global Toaster
+  // adds a close button; duration: Infinity stops the auto-dismiss timer.
+  toast.error(getApiErrorMessage(error), { duration: Infinity });
 }
 
 /**

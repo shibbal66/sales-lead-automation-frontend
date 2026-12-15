@@ -197,11 +197,11 @@ export type CampaignLeadStatus = (typeof CAMPAIGN_LEAD_STATUSES)[number];
 
 /** User-facing labels for campaign lead statuses. */
 export const CAMPAIGN_LEAD_STATUS_LABELS: Record<CampaignLeadStatus, string> = {
-  pending: "Pending",
-  template_generated: "Email drafted",
+  pending: "Waiting",
+  template_generated: "Email written",
   sent: "Sent",
   failed: "Failed",
-  skipped: "Skipped",
+  skipped: "Not sending",
 };
 
 export const CAMPAIGN_LEAD_STATUS_OPTIONS: {
