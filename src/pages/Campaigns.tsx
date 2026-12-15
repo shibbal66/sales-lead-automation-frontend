@@ -330,10 +330,10 @@ export default function CampaignsPage() {
             <AlertDialogTitle>Approve and activate campaign?</AlertDialogTitle>
             <AlertDialogDescription>
               {campaignToApprove
-                ? `This sets "${campaignToApprove.name}" to Active. ${
+                ? `This activates "${campaignToApprove.name}" so you can add leads to it. ${
                     campaignToApprove.run_mode === "auto"
                       ? "It's in Automatic mode, so the agent will start sending emails on schedule."
-                      : "It's in Manual mode, so no emails send until you choose to send them."
+                      : "It's in Manual mode, so it just becomes ready to send — nothing goes out until you click Send emails."
                   }`
                 : null}
             </AlertDialogDescription>

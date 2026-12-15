@@ -21,6 +21,22 @@ function formatLeadDateValue(value: string | null | undefined): string {
   return hasPresentableDate(value) ? formatDateTime(value) : normalizeLeadText(value);
 }
 
+/** Plain-language email deliverability status ("risky" means little to a beginner). */
+function formatEmailStatusValue(value: string | null | undefined): string {
+  switch ((value ?? "").toLowerCase().trim()) {
+    case "verified":
+      return "Verified";
+    case "risky":
+      return "Risky — email may bounce";
+    case "invalid":
+      return "Invalid — won't deliver";
+    case "unverified":
+      return "Unverified";
+    default:
+      return normalizeLeadText(value);
+  }
+}
+
 function DetailRow({
   label,
   value,
@@ -242,7 +258,7 @@ export function LeadDetailSheet({
                         {/* <DetailRow label="First name" value={selectedLead.firstName} /> */}
                         {/* <DetailRow label="Last name" value={selectedLead.lastName} /> */}
                         <DetailRow label="Email" value={selectedLead.email} />
-                        <DetailRow label="Email status" value={selectedLead.emailStatus} className="capitalize" />
+                        <DetailRow label="Email status" value={formatEmailStatusValue(selectedLead.emailStatus)} />
                         <DetailRow label="Title" value={selectedLead.title} />
                         <DetailRow label="Seniority" value={selectedLead.seniority} className="capitalize" />
                         <DetailRow

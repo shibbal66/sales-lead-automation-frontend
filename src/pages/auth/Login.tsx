@@ -113,13 +113,26 @@ export default function Login() {
       headline="Outbound that books meetings while you sleep."
       subheadline="4Esports Marketing writes, sends, and follows up — personalized for every lead."
     >
-      <h2 className="font-display text-2xl font-bold">Welcome back</h2>
+      <h2 className="font-display text-2xl font-bold">Sign in</h2>
       <p className="mt-1 text-sm text-muted-foreground">Sign in to your 4Esports Marketing workspace.</p>
+
+      <div className="mt-8 space-y-2">
+        <GoogleAuthButton loading={googleLoading} onClick={onGoogleSignIn} />
+        <p className="text-center text-xs text-muted-foreground">
+          We&apos;ll use your Gmail to send your outreach emails.
+        </p>
+      </div>
+
+      <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        or continue with email
+        <span className="h-px flex-1 bg-border" />
+      </div>
 
       <form
         noValidate
         onSubmit={handleSubmit(onSubmit)}
-        className="mt-8 space-y-4"
+        className="space-y-4"
       >
         <Controller
           name="email"
@@ -178,10 +191,8 @@ export default function Login() {
         />
 
         <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? "Signing in..." : "Sign In"}
+          {loading ? "Signing in..." : "Sign in"}
         </Button>
-
-        <GoogleAuthButton loading={googleLoading} onClick={onGoogleSignIn} />
       </form>
 
       <p className="mt-8 text-center text-sm text-muted-foreground">

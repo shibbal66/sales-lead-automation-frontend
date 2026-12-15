@@ -591,7 +591,10 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                 ) : null}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="targetZone">Target zone</Label>
+                <Label htmlFor="targetZone">Who are you trying to reach?</Label>
+                <p className="text-xs text-muted-foreground">
+                  Describe your ideal customer — e.g. &quot;Dentists in Texas&quot;.
+                </p>
                 <Input
                   id="targetZone"
                   value={targetZone}
@@ -603,7 +606,7 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                     );
                     patchField("target_zone", next, () => setTargetZone(next));
                   }}
-                  placeholder="e.g. North America SaaS Companies"
+                  placeholder="e.g. Dentists in Texas"
                 />
                 {errors.target_zone ? (
                   <p className="text-xs text-destructive">
@@ -1010,8 +1013,8 @@ export function NewCampaignWizard({ open, onOpenChange }: Props) {
                   How many leads do you want to target?
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  We&apos;ll source and enrich leads from your audience pool to
-                  match this number.
+                  We&apos;ll find contacts that match your target, up to this
+                  number.
                 </p>
               </div>
 

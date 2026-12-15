@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { CheckCircle2, Circle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -111,25 +112,59 @@ export default function Dashboard() {
   const hasMoreActiveCampaigns = activeCampaignsPage < activeCampaignsTotalPages;
   const showRecentActivitySkeleton = isFetchingRecentActivity && recentActivity.length === 0;
 
-  const showGettingStarted = Boolean(summary) && summary?.total_campaigns === 0;
+  // Getting-started checklist: a new user doesn't know the order (leads → campaign
+  // → approve → add leads → send). Tick each step off from real state and point
+  // at the next one. Hidden once all five are done.
+  const gettingStartedSteps = useMemo(
+    () => [
+      { label: "Review your leads", done: (totalLeads ?? 0) > 0, cta: "View leads", to: "/leads" },
+      { label: "Create a campaign", done: (summary?.total_campaigns ?? 0) > 0, cta: "Create a campaign", to: "/campaigns" },
+      { label: "Approve the campaign", done: totalRunning > 0, cta: "Go to campaigns", to: "/campaigns" },
+      { label: "Add leads to the campaign", done: activeCampaigns.some((c) => c.total_leads > 0), cta: "Go to campaigns", to: "/campaigns" },
+      { label: "Send your emails", done: (summary?.total_emails_sent ?? 0) > 0, cta: "Go to campaigns", to: "/campaigns" },
+    ],
+    [totalLeads, summary, totalRunning, activeCampaigns]
+  );
+  const completedSteps = gettingStartedSteps.filter((s) => s.done).length;
+  const nextStep = gettingStartedSteps.find((s) => !s.done);
+  const showGettingStarted = Boolean(summary) && completedSteps < gettingStartedSteps.length;
 
   return (
     <div className="space-y-6">
-      {/* Getting-started banner (H7): the dashboard reads as "all zeros" for a new
-          account; show what they have and the next step. */}
+      {/* Getting-started checklist: the dashboard reads as "all zeros" for a new
+          account and never tells the user what order to do things in. */}
       {showGettingStarted ? (
-        <Card className="flex flex-col items-start justify-between gap-3 bg-primary/5 p-5 shadow-card sm:flex-row sm:items-center">
-          <div>
-            <h3 className="font-display text-base font-bold">Let&apos;s launch your first campaign</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              You have{" "}
-              <span className="font-semibold text-foreground">
-                {(totalLeads ?? 0).toLocaleString()}
-              </span>{" "}
-              lead{totalLeads === 1 ? "" : "s"} ready. Create a campaign to start outreach.
-            </p>
+        <Card className="bg-primary/5 p-5 shadow-card">
+          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h3 className="font-display text-base font-bold">Getting started</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {completedSteps} of {gettingStartedSteps.length} done — follow these steps to send your first email.
+              </p>
+            </div>
+            {nextStep ? (
+              <Button onClick={() => navigate(nextStep.to)}>{nextStep.cta}</Button>
+            ) : null}
           </div>
-          <Button onClick={() => navigate("/campaigns")}>Create a campaign</Button>
+          <ol className="mt-4 space-y-2">
+            {gettingStartedSteps.map((step, i) => (
+              <li key={step.label} className="flex items-center gap-2 text-sm">
+                {step.done ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                ) : (
+                  <Circle className="h-4 w-4 shrink-0 text-muted-foreground" />
+                )}
+                <span
+                  className={cn(
+                    step.done && "text-muted-foreground line-through",
+                    !step.done && step === nextStep && "font-semibold text-foreground"
+                  )}
+                >
+                  {i + 1}. {step.label}
+                </span>
+              </li>
+            ))}
+          </ol>
         </Card>
       ) : null}
 

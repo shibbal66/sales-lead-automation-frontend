@@ -132,8 +132,14 @@ export default function Leads() {
               <TableHead>Email</TableHead>
               <TableHead>Status</TableHead>
               {/* <TableHead>Campaign</TableHead> */}
-              {hasAnyFitScore ? <TableHead>Fit Score</TableHead> : null}
-              <TableHead>Contacted</TableHead>
+              {hasAnyFitScore ? (
+                <TableHead>
+                  <span title="How well this lead matches your target — a data-confidence score from the info we have.">
+                    Fit Score
+                  </span>
+                </TableHead>
+              ) : null}
+              <TableHead>Added</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -191,7 +197,7 @@ export default function Leads() {
                         <StatusPill status={l.fitScore} />
                       </TableCell>
                     ) : null}
-                    <TableCell className="text-sm text-muted-foreground">{l.lastContacted}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{l.added}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         <Button
